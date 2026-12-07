@@ -20,7 +20,8 @@ Proyecto universitario de innovación (UX/UI). Responde y escribe siempre en **e
 - `app/` — sitio estático que se publica en Vercel (Root Directory = `app`).
   - `index.html`: toda la app (HTML + CSS + JS vanilla en un IIFE). Estado `S`, `render()` reconstruye `#phone`, acciones con `data-act`, páginas apiladas en `PAGES`.
   - `rp-data.json`: paraderos, recorridos, tiempos entre paradas y frecuencias del **GTFS oficial DTPM** (generado por `data/gtfs/build.py`).
-  - `leaflet.js` / `leaflet.css`: mapa (teselas CARTO + OpenStreetMap). Búsqueda de direcciones: Nominatim.
+  - `rp-shapes.json`: trazado por calle de cada recorrido (shapes.txt simplificado) y el punto donde cae cada paradero. Lo genera el mismo `build.py`.
+  - `leaflet.js` / `leaflet.css`: mapa (teselas OpenStreetMap; CARTO dejó de servir sin API key). Búsqueda de direcciones: Nominatim.
 - `data/gtfs/build.py` — regenera `app/rp-data.json` desde un GTFS descomprimido: `python3 data/gtfs/build.py ruta/al/gtfs`.
 - `assets/` — logo (SVG/PNG) y pantallas para la presentación.
 - `docs/` — contexto del proyecto, datos con fuentes y guion de presentación.
@@ -28,13 +29,15 @@ Proyecto universitario de innovación (UX/UI). Responde y escribe siempre en **e
 
 ## Cómo funciona la app
 - **Cuenta demo** `camila@demo.cl / demo1234`: datos de ejemplo fijos (lunes 7:37, Maipú, bus 401) para la demo guiada. No usa el mapa real. No tocar su guion sin avisar.
-- **Cuentas nuevas**: modo real. Hora y día del teléfono, ubicación del GPS, mapa real, paraderos reales cercanos, planificador origen→destino (directo o con una combinación, caminata ≤ 800 m, combinación ≤ 250 m) y hora de salida = llegada − duración del plan − margen (justo +4, seguro +9, prueba +15 min).
+- **Cuentas nuevas**: modo real. Hora y día del teléfono, ubicación del GPS, mapa real, paraderos reales cercanos, planificador origen→destino (directo o con una combinación, caminata ≤ 800 m, combinación ≤ 250 m) y hora de salida **simulada**: se simulan 300 días del viaje (Monte Carlo) y se elige la salida más tardía que llega a tiempo el 70 % (justo), 90 % (seguro) o 97 % (prueba) de las veces. El «X de cada 10» que se muestra es calculado.
+- **Buses en el mapa**: se mueven por su trazado según la frecuencia y los tiempos del GTFS (horario, no GPS).
+- **Simular viaje** (detalle del viaje → «Simular este viaje»): reproduce un día con el reloj acelerado (caminata, espera, bus, llegada), «Otro día» sortea otro y muestra el histograma de los 300 días.
 - Cuentas, rutina y ubicación se guardan **solo en el navegador** (`localStorage`: `rp-accounts`, `rp-state:<email>`, `rp-session`). La contraseña se guarda como huella, no en texto.
 - «Modo presentación» en la pestaña Más: simula bus irregular o sin GPS para mostrar el aviso «sal 6 min antes».
 
 ## Real vs. simulado
 - **Real**: mapa, ubicación, paraderos, recorridos, tiempos entre paradas y frecuencias (GTFS DTPM V166, julio 2026), hora del teléfono.
-- **Estimado/simulado**: la llegada «~X min» del paradero (se calcula con la frecuencia programada, no con GPS en vivo), patentes, saldos TNE/bip!QR. El GPS en vivo llegaría por la alianza con Red Movilidad.
+- **Estimado/simulado**: la llegada «~X min» del paradero y la posición de los buses (frecuencia programada, no GPS en vivo); la variación día a día de la simulación (modelo estimado: irregularidad del bus σ≈35 % de la frecuencia hasta 6 min, tráfico ±8–9 %, caminata ±10 %, Metro casi fijo; parámetros en `REAL.run`); patentes, saldos TNE/bip!QR. El GPS en vivo llegaría por la alianza con Red Movilidad.
 
 ## Flujo de trabajo
 - Antes de cambiar algo grande, proponer el plan. Cambios chicos: hacerlos directo.

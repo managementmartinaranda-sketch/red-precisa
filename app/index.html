@@ -98,6 +98,15 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .lmap { height: 240px; z-index: 0; }
 .lmap.small { height: 180px; }
 .leaflet-container { font-family: inherit; }
+.busic { display: inline-block; transform: translate(-50%, -50%); padding: 1px 5px; border-radius: 6px; color: #fff; font-weight: 900; font-size: 10px; line-height: 14px; border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); white-space: nowrap; }
+.busic.dot { width: 11px; height: 11px; padding: 0; font-size: 0; border-radius: 50%; }
+.busic.mine { font-size: 12px; padding: 2px 7px; outline: 3px solid #ef3340; }
+.sim-now { font-size: 34px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.steps .st.on { background: var(--grey-soft); border-radius: 10px; }
+.steps .st.done { opacity: .55; }
+.hist { display: flex; align-items: flex-end; gap: 2px; height: 70px; }
+.hist i { flex: 1; background: var(--good); border-radius: 3px 3px 0 0; min-height: 2px; }
+.hist i.late { background: var(--red-strong); }
 .geo-res { display: flex; flex-direction: column; gap: 4px; }
 .geo-row { display: flex; gap: 8px; } .geo-row input { flex: 1; min-width: 0; }
 .hero { border: 2px solid var(--red); }
@@ -302,7 +311,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   const clp = n => "$" + Math.abs(n).toLocaleString("es-CL");
 
   const marginFor = d => S.exceptions[d] === "prueba" ? "prueba" : (d === TODAY ? S.margin : "seguro");
-  const dep = (t, m) => toMin(t.arrive) - base(t) - MOFF[m] - (t.day === TODAY ? EXTRA[S.scenario] : 0);
+  const dep = (t, m) => (simTrip(t) ? REAL.best(t, m).dep : toMin(t.arrive) - base(t) - MOFF[m]) - (t.day === TODAY ? EXTRA[S.scenario] : 0);
   const nextTrip = () => S.trips.filter(t => t.day === TODAY && S.exceptions[t.day] !== "novoy").sort((a, b) => toMin(a.arrive) - toMin(b.arrive)).find(t => dep(t, marginFor(t.day)) >= NOW - 5);
   function upcoming() {
     const t = nextTrip(); if (t) return { t, today: true };
@@ -352,14 +361,15 @@ button:disabled { cursor: not-allowed; opacity: .5; }
       <circle cx="108" cy="92" r="14" fill="#ef3340" opacity=".18"/><circle cx="108" cy="92" r="6" fill="#ef3340" stroke="#fff" stroke-width="2.5"/>
     </svg></div>`;
   }
-  function rangeBar(depMin, target, extra, b) {
-    b = b || 32; const p50 = depMin + b, p10 = p50 - 4, p90 = depMin + b + 9 + extra;
+  function rangeBar(depMin, target, extra, b, q) {
+    b = b || 32; let p50 = depMin + b, p10 = p50 - 4, p90 = depMin + b + 9 + extra;
+    if (q) { p10 = q.p10 - extra; p50 = q.p50 - extra; p90 = q.p90; } // con «irregular» sales antes y el bus llega más disperso
     const lo = p10 - 6, hi = Math.max(target, p90) + 6, span = hi - lo, pos = v => ((v - lo) / span * 100).toFixed(1) + "%";
     return `<div class="range" aria-label="Rango de llegada"><div class="track"></div>
       <div class="band" style="left:${pos(p10)};width:calc(${pos(p90)} - ${pos(p10)})"></div><div class="p50" style="left:${pos(p50)}"></div>
       <div class="tg" style="left:${pos(target)}"></div><span class="lab tgl" style="left:${pos(target)}">Clase ${fmt(target)}</span>
       <span class="lab" style="left:${pos(p10)}">${fmt(p10)}</span>${Math.abs(p90 - target) > 2 ? `<span class="lab" style="left:${pos(p90)}">${fmt(p90)}</span>` : ""}</div>
-      <span class="muted">La banda cubre 8 de cada 10 llegadas; la marca es el caso típico (${fmt(p50)}).</span>`;
+      <span class="muted">La banda cubre 8 de cada 10 llegadas${q ? ` en ${SIMN} días simulados` : ""}; la marca es el caso típico (${fmt(p50)}).</span>`;
   }
 
   /* ---------- Pestañas ---------- */
@@ -416,7 +426,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
         <div><div style="font-weight:900;font-size:18px">${esc(t.dest)}</div><div class="muted">${esc(t.note)} · empieza a las ${fmt(toMin(t.arrive))}</div></div>
         <div class="leave"><span style="font-weight:800">Sal a las</span><span class="big">${fmt(d)}</span></div>
         <div class="count">${!u.today ? (u.tomorrow ? "mañana" : "el " + DAYNAME[t.day].toLowerCase()) : left > 0 ? "en " + left + " min" : "sal ahora"}</div>
-        <div>${sd ? "Estimación con horario programado: <b>confianza baja</b>" : `Llegas a tiempo <b>${ODDS[m0]} veces</b> con esta salida`}</div>
+        <div>${sd ? "Estimación con horario programado: <b>confianza baja</b>" : `Llegas a tiempo <b>${simTrip(t) ? odds(REAL.best(t, m0).P) : ODDS[m0]} veces</b> con esta salida${simTrip(t) ? ` <span class="muted">· ${SIMN} días simulados</span>` : ""}`}</div>
         <div class="seg" role="group" aria-label="Margen">${["justo","seguro","prueba"].map(m => `<button data-act="margin" data-v="${m}" aria-pressed="${S.margin === m}">${MLABEL[m]}</button>`).join("")}</div>
         <button class="li" style="border:1px solid var(--line);border-radius:12px;padding:10px" data-act="go" data-page="${STOPS[t.stop] ? "recorrido" : "rstopc"}" data-svc="${t.svc}" data-stop="${t.stop}"><span class="svc">${esc(t.svc)}</span><span class="grow">Paradero ${esc(STOPS[t.stop] ? STOPS[t.stop].name : (t.stopName || t.stop))}<br><span class="muted">toma el bus entre ${fmt(d + 4)} y ${fmt(d + 9)}</span></span><span class="link">Ver ›</span></button>
         <button class="btn block" data-act="go" data-page="viaje" data-id="${t.id}">Ver detalle y rango de llegada</button>
@@ -474,10 +484,11 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   const gk = (la, lo) => Math.floor(la * 100) + ":" + Math.floor(lo * 100);
   REAL.load = function () {
     if (REAL.ready || REAL.loading) return; REAL.loading = true;
-    fetch("/rp-data.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
-      REAL.stops = d.stops; REAL.routes = d.routes; REAL.at = d.stops.map(() => []);
+    const sh = fetch("/rp-shapes.json").then(r => r.ok ? r.json() : null).catch(() => null);
+    Promise.all([fetch("/rp-data.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }), sh]).then(([d, shp]) => {
+      REAL.sh = shp || []; REAL.stops = d.stops; REAL.routes = d.routes; REAL.at = d.stops.map(() => []);
       d.stops.forEach((s, i) => { REAL.byCode[s[0]] = i; const k = gk(s[2], s[3]); (REAL.grid[k] = REAL.grid[k] || []).push(i); });
-      d.routes.forEach((r, k) => r.s.forEach((si, p) => REAL.at[si].push([k, p])));
+      d.routes.forEach((r, k) => { r.seed = 0; for (const ch of r.r + r.h) r.seed = (r.seed * 31 + ch.charCodeAt(0)) % 997; r.s.forEach((si, p) => REAL.at[si].push([k, p])); });
       REAL.ready = true; REAL.loading = false; render();
     }).catch(e => { REAL.loading = false; REAL.err = "No pudimos cargar los paraderos. Revisa tu conexión."; render(); });
   };
@@ -494,11 +505,94 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   };
   REAL.next = function (k, p, day, now) {
     const hw = REAL.hw(k, day, now); if (!hw) return null;
-    const r = REAL.routes[k]; let seed = 0; for (const ch of r.r + r.h) seed = (seed * 31 + ch.charCodeAt(0)) % 997;
-    const off = (seed % Math.max(1, Math.round(hw))) + (r.t[p] || 0);
+    const r = REAL.routes[k], off = REAL.phase(k, hw) + (r.t[p] || 0);
     const a = ((off - now) % hw + hw) % hw;
     return { a: Math.max(1, Math.round(a)), b: Math.round(a + hw), hw };
   };
+  // Fase del horario: el bus n sale del inicio en phase + n·hw y llega al paradero p en +t[p]
+  REAL.phase = (k, hw) => REAL.routes[k].seed % Math.max(1, Math.round(hw));
+  // Forma por calle decodificada (polilínea Google) con distancia acumulada
+  REAL.shape = function (k) {
+    const e = REAL.sh && REAL.sh[k]; if (!e) return null; if (e.pts) return e;
+    const str = e[0], pts = []; let i = 0, la = 0, lo = 0;
+    while (i < str.length) { for (const w of [0, 1]) { let b, sh = 0, res = 0; do { b = str.charCodeAt(i++) - 63; res |= (b & 31) << sh; sh += 5; } while (b >= 32); const d = res & 1 ? ~(res >> 1) : res >> 1; if (w) lo += d; else la += d; } pts.push([la / 1e5, lo / 1e5]); }
+    const cum = [0]; for (let j = 1; j < pts.length; j++) cum.push(cum[j - 1] + hav(pts[j - 1][0], pts[j - 1][1], pts[j][0], pts[j][1]));
+    return (REAL.sh[k] = { pts, cum, g: e[1] });
+  };
+  REAL.path = function (k, p, q) {
+    const r = REAL.routes[k], f = REAL.shape(k);
+    if (f && f.g.length === r.s.length) return f.pts.slice(f.g[p], f.g[q] + 1);
+    return r.s.slice(p, q + 1).map(si => [REAL.stops[si][2], REAL.stops[si][3]]);
+  };
+  // Posición de un bus de la ruta k que lleva e minutos desde el inicio del recorrido
+  REAL.pos = function (k, e) {
+    const r = REAL.routes[k], t = r.t, n = t.length; e = Math.max(0, Math.min(e, t[n - 1]));
+    let q = 0; while (q < n - 2 && t[q + 1] <= e) q++;
+    const f0 = t[q + 1] > t[q] ? (e - t[q]) / (t[q + 1] - t[q]) : 0, sh = REAL.shape(k);
+    if (sh && sh.g.length === n) {
+      const a = sh.g[q], b = sh.g[q + 1], D = sh.cum[a] + f0 * (sh.cum[b] - sh.cum[a]); let j = a;
+      while (j < b - 1 && sh.cum[j + 1] < D) j++;
+      const seg = sh.cum[j + 1] - sh.cum[j], u = seg > 0 ? (D - sh.cum[j]) / seg : 0, A = sh.pts[j], B = sh.pts[Math.min(j + 1, sh.pts.length - 1)];
+      return [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u];
+    }
+    const A = REAL.stops[r.s[q]], B = REAL.stops[r.s[q + 1]];
+    return [A[2] + (B[2] - A[2]) * f0, A[3] + (B[3] - A[3]) * f0];
+  };
+  const busIcon = (k, mine, dot) => { const r = REAL.routes[k]; return L.divIcon({ className: "", iconSize: null, html: `<span class="busic${mine ? " mine" : ""}${dot ? " dot" : ""}" style="background:#${r.c};${r.c === "F2A900" || r.c === "F3B015" ? "color:#000;" : ""}">${esc(r.r)}</span>` }); };
+  // Buses simulados según horario GTFS (sin GPS en vivo): se mueven por su recorrido
+  // ponytail: usa la frecuencia vigente ahora para todos los buses en ruta; con GPS de Red Movilidad se reemplaza por posiciones reales
+  REAL.drawBuses = function (el, now) {
+    const m = el._m, B = m.getBounds().pad(.15), seen = new Set(), dot = m.getZoom() < 14; el._bm = el._bm || new Map();
+    if (el._dot !== dot) { el._bm.forEach(mk => m.removeLayer(mk)); el._bm.clear(); el._dot = dot; }
+    el._rk.forEach(k => {
+      const r = REAL.routes[k], hw = REAL.hw(k, TODAY, now); if (!hw) return; const ph = REAL.phase(k, hw), T = r.t[r.t.length - 1];
+      for (let T0 = ph + Math.floor((now - ph) / hw) * hw, n = 0; T0 > now - T && n < 60; T0 -= hw, n++) {
+        const ll = REAL.pos(k, now - T0); if (!B.contains(ll)) continue;
+        const key = k + ":" + Math.round(T0); seen.add(key); const mk = el._bm.get(key);
+        if (mk) mk.setLatLng(ll); else el._bm.set(key, L.marker(ll, { icon: busIcon(k, false, dot), interactive: false, keyboard: false }).addTo(m));
+      }
+    });
+    el._bm.forEach((mk, key) => { if (!seen.has(key)) { m.removeLayer(mk); el._bm.delete(key); } });
+  };
+  const nowF = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
+  setInterval(() => { if (!realMode() || !REAL.ready) return; const n = nowF(); phone.querySelectorAll("[data-lmap]").forEach(el => { if (el._m && el._rk) REAL.drawBuses(el, n); }); }, 1000);
+
+  /* ---------- Simulación de viajes (Monte Carlo) ----------
+     Horarios: GTFS DTPM (frecuencias y tiempos entre paradas). Variación: modelo estimado, no medido.
+     ponytail: parámetros a mano (σ del bus, del tráfico y de la caminata); calibrar con el GPS de Red Movilidad. */
+  const hr = (a, b, c) => { let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1013904223)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+  const gs = (a, b, c) => Math.sqrt(-2 * Math.log(hr(a, b, c) || 1e-9)) * Math.cos(2 * Math.PI * hr(a, b, c + 7777));
+  const SIMN = 300, PT = { justo: .7, seguro: .9, prueba: .97 };
+  // Un día simulado s: devuelve la llegada y lo que pasó en cada tramo
+  REAL.run = function (pl, day, dep, s, seed) {
+    let tau = dep; const zDay = gs(seed, s, 1), legs = [];
+    pl.legs.forEach((L0, li) => {
+      if (L0.w) { const d = L0.min * Math.max(.75, 1 + .1 * gs(seed, s, 10 + li)); legs.push({ a: tau, b: tau + d }); tau += d + (L0.transfer ? 1 : 0); return; }
+      const r = REAL.routes[L0.k], p = r.s.indexOf(L0.from), q = r.s.indexOf(L0.to), metro = r.m > 0;
+      const hw = REAL.hw(L0.k, day, tau) || 30, sd = metro ? .5 : Math.min(.35 * hw, 6), ph = REAL.phase(L0.k, hw) + r.t[p];
+      let board = Infinity; const n0 = Math.floor((tau - ph) / hw) - 3;
+      for (let n = n0; n < n0 + 14; n++) { const act = ph + n * hw + sd * gs(seed + s * 7919, n, L0.k); if (act >= tau && act < board) board = act; }
+      const ride = (r.t[q] - r.t[p]) * Math.exp((metro ? .02 : .09) * zDay + (metro ? .02 : .08) * gs(seed, s, 20 + li));
+      legs.push({ a: tau, w: board, b: board + ride, p, q }); tau = board + ride;
+    });
+    return { arr: tau, legs };
+  };
+  REAL.mc = function (t, dep) {
+    const seed = Number(t.id) % 1000003, arr = [];
+    for (let s = 0; s < SIMN; s++) arr.push(REAL.run(t.plan, t.day, dep, s, seed).arr);
+    arr.sort((a, b) => a - b); const target = toMin(t.arrive), q = f => arr[Math.floor(f * (SIMN - 1))];
+    return { P: arr.filter(x => x <= target).length / SIMN, p10: q(.1), p50: q(.5), p90: q(.9), arr };
+  };
+  // Hora de salida = la más tardía con la que llegas a tiempo con la probabilidad del margen elegido
+  const MCC = {};
+  REAL.best = function (t, m) {
+    const key = t.id + "|" + m; if (MCC[key]) return MCC[key];
+    const target = toMin(t.arrive); let dep = target - t.plan.total + 10, res = REAL.mc(t, dep);
+    while (res.P < PT[m] && dep > target - t.plan.total - 90) { dep--; res = REAL.mc(t, dep); }
+    return (MCC[key] = { dep, ...res });
+  };
+  const simTrip = t => !!(t && t.plan && !t.plan.walkOnly && REAL.ready && realMode());
+  const odds = P => P >= .95 ? Math.round(P * 100) + " de cada 100" : Math.round(P * 10) + " de cada 10";
   const walkMin = m => Math.max(1, Math.round(m * 1.3 / 75));
   REAL.plan = function (o, d, day, arrive) {
     if (!REAL.ready) return null;
@@ -542,7 +636,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
       t += L0.min; return h;
     }).join("") + (dep0 != null ? `<div class="st"><b>${fmt(t)}</b><span>Llegas (caso típico)</span></div>` : "");
   };
-  REAL.tiles = m => L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { maxZoom: 19, attribution: "© OpenStreetMap · © CARTO" }).addTo(m);
+  REAL.tiles = m => L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(m);
   REAL.mount = function () {
     if (typeof L === "undefined") return;
     phone.querySelectorAll("[data-lmap]").forEach(el => {
@@ -552,22 +646,26 @@ button:disabled { cursor: not-allowed; opacity: .5; }
       if (kind === "near") {
         m.setView(me, 16);
         if (S.loc) L.circleMarker(me, { radius: 8, color: "#fff", weight: 3, fillColor: "#ef3340", fillOpacity: 1 }).addTo(m);
+        el._rk = REAL.ready ? [...new Set(REAL.near(me[0], me[1], 600).slice(0, 25).flatMap(({ i }) => REAL.at[i].map(([k]) => k)))] : null;
         if (REAL.ready) REAL.near(me[0], me[1], 600).slice(0, 25).forEach(({ i }) => { const s = REAL.stops[i]; L.circleMarker([s[2], s[3]], { radius: 6, color: "#c81f2d", weight: 2, fillColor: "#fff", fillOpacity: 1 }).addTo(m).on("click", () => { S.stack.push({ name: "rstop", idx: i }); render(); }); });
       } else if (kind === "stop") {
-        const s = REAL.stops[Number(el.dataset.i)]; m.setView([s[2], s[3]], 17); L.circleMarker([s[2], s[3]], { radius: 8, color: "#c81f2d", weight: 3, fillColor: "#fff", fillOpacity: 1 }).addTo(m);
+        const s = REAL.stops[Number(el.dataset.i)]; m.setView([s[2], s[3]], 16); el._rk = REAL.at[Number(el.dataset.i)].map(([k]) => k); L.circleMarker([s[2], s[3]], { radius: 8, color: "#c81f2d", weight: 3, fillColor: "#fff", fillOpacity: 1 }).addTo(m);
         if (S.loc) L.circleMarker(me, { radius: 7, color: "#fff", weight: 3, fillColor: "#ef3340", fillOpacity: 1 }).addTo(m);
       } else if (kind === "pick") {
         m.setView(NT.o ? [NT.o.lat, NT.o.lon] : me, 13); REAL.pickMap = m; REAL.drawPick();
         m.on("click", e => { const w = NT.pickFor || (NT.o ? "d" : "o"); setPoint(w, { lat: e.latlng.lat, lon: e.latlng.lng, label: w === "o" ? "Punto en el mapa (origen)" : "Punto en el mapa (destino)" }); });
       } else if (kind === "trip") {
-        const t = S.trips.find(x => x.id === Number(el.dataset.id)); REAL.drawPlan(m, t.plan, t.o, t.d);
+        const t = S.trips.find(x => x.id === Number(el.dataset.id)); REAL.drawPlan(m, t.plan, t.o, t.d); el._rk = t.plan ? t.plan.legs.filter(x => !x.w).map(x => x.k) : null;
+      } else if (kind === "sim") {
+        const t = S.trips.find(x => x.id === Number(el.dataset.id)); REAL.drawPlan(m, t.plan, t.o, t.d); SIM.m = m;
+        SIM.me = L.circleMarker([t.o.lat, t.o.lon], { radius: 9, color: "#fff", weight: 3, fillColor: "#ef3340", fillOpacity: 1 }).addTo(m); simDraw();
       }
       setTimeout(() => m.invalidateSize(), 60);
     });
   };
   REAL.drawPlan = function (m, pl, o, d) {
     const pts = []; if (o) pts.push([o.lat, o.lon]);
-    if (pl) pl.legs.forEach(L0 => { if (!L0.w) { const r = REAL.routes[L0.k], a = r.s.indexOf(L0.from), b = r.s.indexOf(L0.to); const ll = r.s.slice(a, b + 1).map(si => [REAL.stops[si][2], REAL.stops[si][3]]); L.polyline(ll, { color: "#" + r.c, weight: 5, opacity: .9 }).addTo(m); pts.push(...ll); } });
+    if (pl) pl.legs.forEach(L0 => { if (!L0.w) { const r = REAL.routes[L0.k], ll = REAL.path(L0.k, r.s.indexOf(L0.from), r.s.indexOf(L0.to)); L.polyline(ll, { color: "#" + r.c, weight: 5, opacity: .9 }).addTo(m); pts.push(...ll); } });
     if (d) pts.push([d.lat, d.lon]);
     if (o) L.circleMarker([o.lat, o.lon], { radius: 8, color: "#fff", weight: 3, fillColor: "#ef3340", fillOpacity: 1 }).addTo(m).bindTooltip("Origen");
     if (d) L.circleMarker([d.lat, d.lon], { radius: 8, color: "#fff", weight: 3, fillColor: "#1d1d1f", fillOpacity: 1 }).addTo(m).bindTooltip("Destino");
@@ -579,6 +677,38 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   };
   // Borrador del viaje nuevo (no se re-dibuja la pantalla mientras se edita)
   let NT = {};
+  const SIM = { speed: 60 };
+  function simReset(t, s) {
+    clearInterval(SIM.timer); SIM.timer = null; const b = REAL.best(t, marginFor(t.day));
+    Object.assign(SIM, { t, s, dep: b.dep, c: b.dep, tr: REAL.run(t.plan, t.day, b.dep, s, Number(t.id) % 1000003), bus: null });
+  }
+  function simWhere() {
+    const t = SIM.t, pl = t.plan, c = SIM.c; let prev = [t.o.lat, t.o.lon];
+    const pt = x => typeof x === "number" ? [REAL.stops[x][2], REAL.stops[x][3]] : [t.d.lat, t.d.lon];
+    for (let i = 0; i < pl.legs.length; i++) {
+      const L0 = pl.legs[i], g = SIM.tr.legs[i];
+      if (L0.w) { const to = pt(L0.to); if (c < g.b) { const u = Math.max(0, (c - g.a) / (g.b - g.a)); return { i, ll: [prev[0] + (to[0] - prev[0]) * u, prev[1] + (to[1] - prev[1]) * u], txt: typeof L0.to === "number" ? `Caminando a ${sName(L0.to)}` : `Caminando a ${t.dest}` }; } prev = to; continue; }
+      const r = REAL.routes[L0.k];
+      if (c < g.w) return { i, ll: prev, bus: REAL.pos(L0.k, r.t[g.p] - (g.w - c)), k: L0.k, txt: `Esperando el ${r.r} · llevas ${Math.floor(c - g.a)} min` };
+      if (c < g.b) { const u = (c - g.w) / (g.b - g.w), ll = REAL.pos(L0.k, r.t[g.p] + u * (r.t[g.q] - r.t[g.p])); return { i, ll, bus: ll, k: L0.k, txt: `En el ${r.r} hacia ${r.h}` }; }
+      prev = pt(L0.to);
+    }
+    return { i: pl.legs.length, ll: [t.d.lat, t.d.lon], done: true };
+  }
+  function simDraw() {
+    const ck = phone.querySelector("#sim-clock"); if (!ck || !SIM.t) { clearInterval(SIM.timer); SIM.timer = null; return; }
+    const w = simWhere(), t = SIM.t, target = toMin(t.arrive), late = Math.round(SIM.tr.arr - target);
+    ck.textContent = fmt(Math.floor(SIM.c));
+    phone.querySelector("#sim-status").innerHTML = w.done ? (late <= 0 ? `✅ Llegaste a las ${fmt(SIM.tr.arr)}, ${-late} min antes de las ${fmt(target)}` : `⚠️ Llegaste a las ${fmt(SIM.tr.arr)}, ${late} min tarde`) : esc(w.txt);
+    let tm = SIM.tr.legs;
+    phone.querySelector("#sim-steps").innerHTML = t.plan.legs.map((L0, i) => { const g = tm[i], cls = i < w.i ? "done" : i === w.i ? "on" : "";
+      const txt = L0.w ? (typeof L0.to === "number" ? `${L0.transfer ? "Combinas caminando" : "Caminas"} a ${esc(sName(L0.to))}` : `Caminas a ${esc(t.dest)}`) : `${rChip(L0.k, "font-size:12px;min-width:0;display:inline-block")} pasa a las ${fmt(g.w)} (esperas ${Math.round(g.w - g.a)} min) · ${Math.round(g.b - g.w)} min arriba`;
+      return `<div class="st ${cls}"><b>${fmt(g.a)}</b><span>${txt}</span></div>`; }).join("") + `<div class="st ${w.done ? "on" : ""}"><b>${fmt(SIM.tr.arr)}</b><span>Llegas · clase a las ${fmt(target)}</span></div>`;
+    if (SIM.m) { SIM.me.setLatLng(w.ll);
+      if (w.bus) { if (!SIM.bus || SIM.busK !== w.k) { if (SIM.bus) SIM.m.removeLayer(SIM.bus); SIM.bus = L.marker(w.bus, { icon: busIcon(w.k, true), interactive: false, keyboard: false }).addTo(SIM.m); SIM.busK = w.k; } else SIM.bus.setLatLng(w.bus); }
+      else if (SIM.bus) { SIM.m.removeLayer(SIM.bus); SIM.bus = null; } }
+    if (w.done) { clearInterval(SIM.timer); SIM.timer = null; const pb = phone.querySelector('[data-act="simplay"]'); if (pb) pb.textContent = "↺ Repetir"; }
+  }
   function setPoint(w, pt) {
     NT[w] = pt; const inp = phone.querySelector(w === "o" ? "#g-o" : "#g-d"); if (inp) inp.value = pt.label;
     const box = phone.querySelector("#g-res-" + w); if (box) box.innerHTML = "";
@@ -669,14 +799,32 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     },
     viaje(p) {
       const t = S.trips.find(x => x.id === Number(p.id)), m = marginFor(t.day), d = dep(t, m), target = toMin(t.arrive), extra = t.day === TODAY ? EXTRA[S.scenario] : 0;
-      if (t.plan && REAL.ready) return { title: t.dest, body: `<div class="map lmap small" data-lmap="trip" data-id="${t.id}"></div><section class="card"><span class="muted">${esc(t.note)} · llegar a las ${fmt(target)} · ${MLABEL[m]}</span><div class="steps">${REAL.legsHTML(t.plan, d)}</div></section>
-        <section class="card"><h2 class="h">Cuándo llegarías</h2>${rangeBar(d, target, extra, base(t))}</section>
-        <section class="card flat"><span class="muted">Recorrido y tiempos según el GTFS oficial (DTPM). La hora de salida suma el margen «${MLABEL[m]}».</span></section>` };
+      if (t.plan && REAL.ready) { const bst = simTrip(t) ? REAL.best(t, m) : null;
+        return { title: t.dest, body: `<div class="map lmap small" data-lmap="trip" data-id="${t.id}"></div><section class="card"><span class="muted">${esc(t.note)} · llegar a las ${fmt(target)} · ${MLABEL[m]}</span><div class="steps">${REAL.legsHTML(t.plan, d)}</div>${bst ? `<button class="btn primary block" data-act="go" data-page="sim" data-id="${t.id}">▶ Simular este viaje</button>` : ""}</section>
+        <section class="card"><h2 class="h">Cuándo llegarías</h2>${bst ? `<span>Saliendo a las <b>${fmt(d)}</b> llegas a tiempo <b>${odds(bst.P)}</b> veces.</span>` : ""}${rangeBar(d, target, extra, base(t), bst)}</section>
+        <section class="card flat"><span class="muted">${bst ? `Simulamos ${SIMN} días de este viaje con los horarios oficiales (GTFS DTPM) y una variación estimada de buses, tráfico y caminata. Elegimos la salida más tardía con la que llegas a tiempo al menos ${Math.round(PT[m] * 100)}% de las veces (${MLABEL[m]}). Con el GPS de Red Movilidad la variación se mediría en vez de estimarse.` : `Recorrido y tiempos según el GTFS oficial (DTPM). La hora de salida suma el margen «${MLABEL[m]}».`}</span></section>` }; }
       return { title: t.dest, body: `<section class="card"><span class="muted">${esc(t.note)} · llegar a las ${fmt(target)} · ${MLABEL[m]}</span><div class="steps">
         <div class="st"><b>${fmt(d)}</b><span>Sales y caminas 4 min</span></div><div class="st"><b>${fmt(d + 4)}</b><span>Esperas el <b>${t.svc}</b> en ${esc(STOPS[t.stop] ? STOPS[t.stop].name : (t.stopName || t.stop))}</span></div>
         <div class="st"><b>${fmt(d + 9)}</b><span>Viaje en bus, unos ${Math.max(5, base(t) - 12)} min</span></div><div class="st"><b>${fmt(d + base(t))}</b><span>Llegas caminando (caso típico)</span></div></div></section>
         <section class="card"><h2 class="h">Cuándo llegarías</h2>${rangeBar(d, target, extra, base(t))}</section>
         <section class="card flat"><span class="t" style="font-weight:900">Si el ${t.svc} no pasa en 10 min</span><span>Toma el <b>109</b> en el mismo paradero. Te avisamos si conviene cambiar.</span></section>` };
+    },
+    sim(p) {
+      const t = S.trips.find(x => x.id === Number(p.id)); if (!simTrip(t)) return { title: "Simular viaje", body: '<section class="card"><span class="muted">Cargando…</span></section>' };
+      const m = marginFor(t.day), b = REAL.best(t, m), target = toMin(t.arrive);
+      if (!SIM.t || SIM.t.id !== t.id) simReset(t, Math.floor(Math.random() * SIMN));
+      const lo = Math.floor(b.arr[0]), hi = Math.ceil(b.arr[SIMN - 1]), nb = Math.max(1, hi - lo + 1), bins = Array(nb).fill(0); b.arr.forEach(x => bins[Math.min(nb - 1, Math.floor(x) - lo)]++); const mx = Math.max(...bins);
+      return { title: "Simular viaje", body: `<div class="map lmap" data-lmap="sim" data-id="${t.id}"></div>
+        <section class="card"><span class="row between"><span class="sim-now" id="sim-clock">${fmt(SIM.c)}</span><span class="pill" id="sim-res">${DAYNAME[t.day]} · día ${SIM.s + 1} de ${SIMN}</span></span>
+          <span id="sim-status" style="font-weight:800">Sales a las ${fmt(SIM.dep)} (${MLABEL[m]})</span>
+          <div class="steps" id="sim-steps"></div>
+          <div class="row"><button class="btn primary" data-act="simplay">${SIM.timer ? "❚❚ Pausa" : "▶ Simular"}</button><button class="btn" data-act="simday">Otro día</button></div>
+          <div class="seg" role="group" aria-label="Velocidad">${[30, 60, 120].map(v => `<button data-act="simspeed" data-v="${v}" aria-pressed="${SIM.speed === v}">×${v}</button>`).join("")}</div></section>
+        <section class="card"><h2 class="h">${SIMN} días simulados <span class="muted">llegada</span></h2>
+          <div class="hist" aria-label="Distribución de llegadas">${bins.map((c, i) => `<i class="${lo + i >= target ? "late" : ""}" style="height:${(c / mx * 100).toFixed(0)}%" title="${fmt(lo + i)}: ${c} días"></i>`).join("")}</div>
+          <span class="row between muted"><span>${fmt(lo)}</span><span>Clase ${fmt(target)}</span><span>${fmt(hi)}</span></span>
+          <span>Llegas a tiempo <b>${odds(b.P)}</b> veces · caso típico ${fmt(b.p50)} · 1 de cada 10 días después de las ${fmt(b.p90)}.</span></section>
+        <section class="card flat"><span class="muted">Horarios, recorridos y tiempos entre paradas: GTFS oficial DTPM. La espera y los atrasos de cada día se sortean con un modelo estimado (buses irregulares, tráfico, caminata). El GPS en vivo de Red Movilidad permitiría calibrarlo con datos reales.</span></section>` };
     },
     opcion(p) {
       const label = { a: "Bus 401 directo", b: "Bus 109 + caminata", c: "Bus I09 + Metro Línea 1" }[p.opt];
@@ -870,7 +1018,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
       <main class="screen">${body}</main>
       <nav class="nav" aria-label="Navegación principal">${tabs.map(([k, n]) => `<button data-act="tab" data-v="${k}" ${!page && S.tab === k ? 'aria-current="page"' : ""}>${I[k]}<span>${n}</span>${k === "rutina" ? '<span class="new">Nuevo</span>' : ""}</button>`).join("")}</nav>
       ${S.toast ? `<div class="toast" role="status">${S.toast}</div>` : ""}${S.splash ? `<div class="splash" aria-hidden="true"><span class="ic">${SPLASH_ICON}</span><span class="wm">${WORDMARK}</span><small>Sal a la hora justa</small></div>` : ""}`;
-    if (realMode()) { REAL.load(); REAL.pickMap = null; REAL.mount(); if (phone.querySelector("#plan-box")) updPlan(); }
+    if (realMode()) { REAL.load(); REAL.pickMap = null; SIM.m = null; SIM.bus = null; REAL.mount(); if (phone.querySelector("#plan-box")) updPlan(); }
     if (notif) { S.notifShown = true; setTimeout(() => { const n = phone.querySelector(".notif"); if (n) n.remove(); }, 5000); }
   }
   let tt;
@@ -892,7 +1040,12 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     if (a === "loc") { askLoc(() => render()); return; }
     if (a === "tab") { S.tab = d.v; S.stack = []; render(); phone.querySelector(".screen").scrollTop = 0; }
     else if (a === "go") { S.stack.push({ name: d.page, stop: d.stop, svc: d.svc, id: d.id, opt: d.opt, card: d.card, idx: d.idx }); if (d.page === "nuevo") NT = {}; render(); phone.querySelector(".screen").scrollTop = 0; }
-    else if (a === "back") { S.stack.pop(); render(); }
+    else if (a === "back") { S.stack.pop(); clearInterval(SIM.timer); SIM.timer = null; SIM.t = null; render(); }
+    else if (a === "simplay") { if (SIM.timer) { clearInterval(SIM.timer); SIM.timer = null; el.textContent = "▶ Seguir"; return; }
+      if (SIM.c >= SIM.tr.arr) SIM.c = SIM.dep; el.textContent = "❚❚ Pausa";
+      SIM.timer = setInterval(() => { SIM.c = Math.min(SIM.tr.arr, SIM.c + SIM.speed / 600); simDraw(); }, 100); }
+    else if (a === "simday") { simReset(SIM.t, (SIM.s + 1 + Math.floor(Math.random() * (SIMN - 1))) % SIMN); render(); }
+    else if (a === "simspeed") { SIM.speed = Number(d.v); phone.querySelectorAll('[data-act="simspeed"]').forEach(b => b.setAttribute("aria-pressed", String(b === el))); }
     else if (a === "view") { S.view = d.v; render(); }
     else if (a === "margin") { S.margin = d.v; render(); }
     else if (a === "report") { S.reported[d.k] = d.v; addPoints(5, "Respondiste «¿Pasó tu bus?»"); toast("+5 puntos Red Campus. Tu reporte mejora la predicción."); }
@@ -972,7 +1125,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   });
 
   { const ses = store.get("rp-session", null); const acc = ses && AUTH.accounts.find(a => a.email === ses.email); if (acc) login(acc); }
-  setInterval(() => { const ae = document.activeElement; if (ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName)) return; if (S.stack.length && S.stack[S.stack.length - 1].name === "nuevo") return; if (!S.stack.length && S.tab === "planifica" && realMode()) return; if (S.toast || S.splash) return; render(); }, 30000);
+  setInterval(() => { const ae = document.activeElement; if (ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName)) return; if (S.stack.length && /^(nuevo|sim)$/.test(S.stack[S.stack.length - 1].name)) return; if (!S.stack.length && S.tab === "planifica" && realMode()) return; if (S.toast || S.splash) return; render(); }, 30000);
   window.RP_DEMO = { scenario(v) { S.scenario = v; S.notifShown = false; render(); } };
   S.splash = true; render();
   setTimeout(() => { S.splash = false; render(); }, 1900);

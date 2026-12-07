@@ -9,7 +9,7 @@ async def main():
         async def nom(route):
             await route.fulfill(content_type="application/json", body=json.dumps([{"lat":"-33.4497","lon":"-70.6825","display_name":"Avenida Libertador Bernardo O'Higgins 3363, Estación Central, Santiago, Región Metropolitana, Chile"}]))
         await pg.route("**/nominatim.openstreetmap.org/**", nom)
-        await pg.route("**/basemaps.cartocdn.com/**", lambda r: r.abort())
+        await pg.route("**/tile.openstreetmap.org/**", lambda r: r.abort())
         async def click(sel, w=400): await pg.locator(sel).first.click(); await pg.wait_for_timeout(w)
         async def shot(n): await pg.screenshot(path=f"/tmp/r-{n}.jpg", type="jpeg", quality=80)
         await pg.goto("http://localhost:8766/"); await pg.wait_for_timeout(2400)
