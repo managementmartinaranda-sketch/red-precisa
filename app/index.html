@@ -278,7 +278,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   function initial() {
     return {
       tab: "inicio", stack: [], view: "hoy", margin: "seguro", scenario: "normal",
-      toast: null, notifShown: false, reported: {}, following: null, alerts5: {},
+      toast: null, notifShown: false, notified: {}, banner: null, reported: {}, following: null, alerts5: {},
       points: 1240, tne: 3120, qr: 8400, amount: 5000,
       settings: { onlyChange: true, early: true, rutina: true, share: false, demanda: true },
       suggestion: true, splash: false,
@@ -310,7 +310,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const clp = n => "$" + Math.abs(n).toLocaleString("es-CL");
 
-  const marginFor = d => S.exceptions[d] === "prueba" ? "prueba" : (d === TODAY ? S.margin : "seguro");
+  const marginFor = d => S.exceptions[d] === "prueba" ? "prueba" : S.margin; // el margen elegido vale para todos tus viajes
   const dep = (t, m) => (simTrip(t) ? REAL.best(t, m).dep : toMin(t.arrive) - base(t) - MOFF[m]) - (t.day === TODAY ? EXTRA[S.scenario] : 0);
   const nextTrip = () => S.trips.filter(t => t.day === TODAY && S.exceptions[t.day] !== "novoy").sort((a, b) => toMin(a.arrive) - toMin(b.arrive)).find(t => dep(t, marginFor(t.day)) >= NOW - 5);
   function upcoming() {
@@ -390,12 +390,12 @@ button:disabled { cursor: not-allowed; opacity: .5; }
       <section class="card"><h2 class="h">Paraderos cercanos <span class="muted">a pie</span></h2><div class="list">
         ${Object.entries(STOPS).map(([id, s]) => `<button class="li" data-act="go" data-page="paradero" data-stop="${id}"><span class="svc" style="background:var(--ink)">P</span><span class="grow"><span class="t">${esc(s.name)}</span><br><span class="muted">${id} · ${s.dist} m · ${s.svcs.join(", ")}</span></span><span class="eta">${arrivals(s.svcs[0], id).lo}–${arrivals(s.svcs[0], id).hi} min<small>${s.svcs[0]}</small></span></button>`).join("")}
       </div></section>`}
-      <section class="card flat"><h2 class="h">Alertas de tu zona <button class="link" data-act="go" data-page="alertas">Ver todas</button></h2>
-        <div class="row" style="gap:6px">${Object.keys(METRO).map(k => line(k, "font-size:12px;min-width:38px")).join("")}<span class="muted">Metro normal · L1 con un acceso cerrado</span></div><div class="alert warn"><span class="dot"></span><span><b>Desvío del 109</b> por obras en Alameda con Las Rejas hasta el 30 de noviembre. No se detiene en PI0877.</span></div></section>`;
+      ${realMode() ? (REAL.ready ? tusLineas(true) : "") : `<section class="card flat"><h2 class="h">Alertas de tu zona <button class="link" data-act="go" data-page="alertas">Ver todas</button></h2>
+        <div class="row" style="gap:6px">${Object.keys(METRO).map(k => line(k, "font-size:12px;min-width:38px")).join("")}<span class="muted">Metro normal · L1 con un acceso cerrado</span></div><div class="alert warn"><span class="dot"></span><span><b>Desvío del 109</b> por obras en Alameda con Las Rejas hasta el 30 de noviembre. No se detiene en PI0877.</span></div></section>`}`;
   }
 
   function tabPlanifica() {
-    if (realMode()) return `<section class="card flat"><span class="t" style="font-weight:900">Planifica con recorridos reales</span><span class="muted">Elige origen y destino. Si lo haces seguido, guárdalo en Mi Rutina.</span></section>` + realForm();
+    if (realMode()) return quickPlan();
     const opts = [
       { id: "a", title: "Bus 401 directo", legs: [["walk", "4 min"], ["401", "22 min"], ["walk", "3 min"]], lo: 32, hi: 41, odds: "9 de 10", note: "Menos transbordos" },
       { id: "b", title: "Bus 109 + caminata", legs: [["walk", "4 min"], ["109", "24 min"], ["walk", "8 min"]], lo: 35, hi: 44, odds: "8 de 10", note: "Desvío activo en el 109" },
@@ -428,8 +428,9 @@ button:disabled { cursor: not-allowed; opacity: .5; }
         <div class="count">${!u.today ? (u.tomorrow ? "mañana" : "el " + DAYNAME[t.day].toLowerCase()) : left > 0 ? "en " + left + " min" : "sal ahora"}</div>
         <div>${sd ? "Estimación con horario programado: <b>confianza baja</b>" : `Llegas a tiempo <b>${simTrip(t) ? odds(REAL.best(t, m0).P) : ODDS[m0]} veces</b> con esta salida${simTrip(t) ? ` <span class="muted">· ${SIMN} días simulados</span>` : ""}`}</div>
         <div class="seg" role="group" aria-label="Margen">${["justo","seguro","prueba"].map(m => `<button data-act="margin" data-v="${m}" aria-pressed="${S.margin === m}">${MLABEL[m]}</button>`).join("")}</div>
-        <button class="li" style="border:1px solid var(--line);border-radius:12px;padding:10px" data-act="go" data-page="${STOPS[t.stop] ? "recorrido" : "rstopc"}" data-svc="${t.svc}" data-stop="${t.stop}"><span class="svc">${esc(t.svc)}</span><span class="grow">${isMetroTrip(t) ? "Estación" : "Paradero"} ${esc(STOPS[t.stop] ? STOPS[t.stop].name : (t.stopName || t.stop))}<br><span class="muted">${isMetroTrip(t) ? "toma el Metro" : "toma el bus"} entre ${fmt(d + 4)} y ${fmt(d + 9)}</span></span><span class="link">Ver ›</span></button>
+        <button class="li" style="border:1px solid var(--line);border-radius:12px;padding:10px" data-act="go" data-page="${STOPS[t.stop] ? "recorrido" : "rstopc"}" data-svc="${t.svc}" data-stop="${t.stop}"><span class="svc">${esc(t.svc)}</span><span class="grow">${isMetroTrip(t) ? "Estación" : "Paradero"} ${esc(STOPS[t.stop] ? STOPS[t.stop].name : (t.stopName || t.stop))}<br><span class="muted">${isMetroTrip(t) ? "toma el Metro" : "toma el bus"} entre ${boardWin(t, d)}</span></span><span class="link">Ver ›</span></button>
         <button class="btn block" data-act="go" data-page="viaje" data-id="${t.id}">Ver detalle y rango de llegada</button>
+        ${simTrip(t) ? `<button class="btn quiet block" data-act="go" data-page="sim" data-id="${t.id}">▶ Ver cómo te iría</button>` : ""}
       </section>`;
     }
     if (S.suggestion && isDemo()) h += `<section class="card"><span class="muted" style="font-weight:800">RUTINA DETECTADA</span><span>Los jueves validas tu TNE cerca de las 18:40 en Alameda, rumbo a Maipú. ¿Agregamos esa vuelta a tu semana?</span><div class="row"><button class="btn primary" data-act="sugg" data-v="yes">Agregar vuelta</button><button class="btn quiet" data-act="sugg" data-v="no">Ahora no</button></div></section>`;
@@ -594,6 +595,8 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     return (MCC[key] = { dep, ...res });
   };
   const simTrip = t => !!(t && t.plan && !t.plan.walkOnly && REAL.ready && realMode());
+  // ventana para tomar el primer bus/Metro: llegada al paradero + una frecuencia
+  const boardWin = (t, d) => { if (!simTrip(t)) return `${fmt(d + 4)} y ${fmt(d + 9)}`; const L = t.plan.legs, a = d + (L[0].w ? L[0].min : 0), r = L.find(x => !x.w); return `${fmt(a)} y ${fmt(a + Math.max(2, (r.wait || 2) * 2))}`; };
   const isMetroTrip = t => { const r = simTrip(t) && t.plan.legs.find(x => !x.w); return !!(r && REAL.routes[r.k].m > 0); };
   const odds = P => P >= .95 ? Math.round(P * 100) + " de cada 100" : Math.round(P * 10) + " de cada 10";
   const walkMin = m => Math.max(1, Math.round(m * 1.3 / 75));
@@ -661,7 +664,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     return res.filter(a => !res.some(b => b !== a && nr(b) <= nr(a) && b.total <= a.total && (nr(b) < nr(a) || b.total < a.total))).sort((a, b) => a.total - b.total).slice(0, 3);
   };
   REAL.plan = (o, d, day, arrive) => REAL.plans(o, d, day, arrive)[0] || null;
-  const realMode = () => !!AUTH.user && !isDemo();
+  const realMode = () => (!!AUTH.user && !isDemo()) || (!AUTH.user && !!AUTH.guest); // sin cuenta también se explora con datos reales
   const sName = i => typeof i === "number" ? REAL.stops[i][1].replace(/ Dirección .*$/, "") : i;
   const rChip = (k, sz) => { const r = REAL.routes[k]; return `<span class="svc" style="background:#${r.c};${r.c === "F2A900" || r.c === "F3B015" ? "color:#000;" : ""}${sz || ""}">${esc(r.r)}</span>`; };
   REAL.legsHTML = function (pl, dep0) {
@@ -756,16 +759,24 @@ button:disabled { cursor: not-allowed; opacity: .5; }
       <span class="row" style="gap:4px;flex-wrap:wrap">${t.plan && REAL.ready ? planChips(t.plan) : `<span class="svc" style="font-size:12px;min-width:0">${esc(t.svc)}</span>`}<span class="muted">${days.map(d => d[0].toUpperCase() + d[1]).join(" · ")}</span></span>
       <span class="row">${t.o && realMode() ? `<button class="btn" data-act="edittrip" data-g="${esc(key)}">Editar</button>` : ""}<button class="btn quiet" data-act="delgroup" data-g="${esc(key)}">Eliminar</button></span></div>`).join("")}</div></section>`;
   }
+  function tusLineas(link) {
+    const seen = new Set(), ks = S.trips.flatMap(t => t.plan ? t.plan.legs.filter(x => !x.w).map(x => x.k) : []).filter(k => { const r = REAL.routes[k].r; return !seen.has(r) && seen.add(r); });
+    return `<section class="card flat"><h2 class="h">Alertas de tus recorridos${link ? ' <button class="link" data-act="go" data-page="alertas">Ver</button>' : ""}</h2>
+      ${ks.length ? `<div class="row" style="gap:6px;flex-wrap:wrap">${ks.map(k => rChip(k, "font-size:12px;min-width:0")).join("")}</div><span>Aquí verás solo los desvíos, cierres y paraderos trasladados que afecten estas líneas.</span>` : "<span>Guarda un viaje y te mostraremos solo las alertas de tus líneas, no las de toda la ciudad.</span>"}
+      <span class="muted">Las alertas oficiales en vivo llegarían por la alianza con Red Movilidad.</span></section>`;
+  }
   const planChips = pl => pl.walkOnly ? '<span class="pill">a pie</span>' : pl.legs.filter(x => !x.w).map(x => rChip(x.k, "font-size:12px;min-width:0")).join('<span class="muted">›</span>');
   function setPoint(w, pt) {
     NT[w] = pt; const inp = phone.querySelector(w === "o" ? "#g-o" : "#g-d"); if (inp) inp.value = pt.label;
     const box = phone.querySelector("#g-res-" + w); if (box) box.innerHTML = "";
     if (w === "o" && !NT.d) NT.pickFor = "d";
     const dn = phone.querySelector("#f-dest"); if (w === "d" && dn && !dn.value) dn.value = pt.label.split(",")[0];
+    if (w === "d" && !/^Punto en el mapa|^Mi ubicación/.test(pt.label)) S.recent = [{ lat: pt.lat, lon: pt.lon, label: pt.label }, ...(S.recent || []).filter(x => x.label !== pt.label)].slice(0, 4);
     updPlan();
   }
   function updPlan() {
     const box = phone.querySelector("#plan-box"); if (!box) return;
+    if (phone.querySelector("#qp")) return quickResults(box);
     if (!NT.o || !NT.d) { box.innerHTML = `<span class="muted">${!NT.o ? "Elige desde dónde sales." : "Ahora elige a dónde vas."} Puedes buscar una dirección o tocar el mapa.</span>`; REAL.drawPick(); return; }
     const tm = (phone.querySelector("#f-time") || {}).value || "08:30", dsel = [...phone.querySelectorAll('.daypick [aria-pressed="true"]')].map(b => b.dataset.d);
     const key = [NT.o.lat, NT.o.lon, NT.d.lat, NT.d.lon, dsel[0] || TODAY, tm].join("|");
@@ -806,6 +817,41 @@ button:disabled { cursor: not-allowed; opacity: .5; }
       <section class="card flat"><span class="muted">Paraderos, recorridos y frecuencias reales: GTFS oficial DTPM (julio 2026). La posición en vivo de los buses llegaría por la alianza con Red Movilidad.</span></section>`;
   }
 
+  // Planifica: primero el resultado (salir ahora / llegar a), guardar en Mi Rutina es un paso aparte
+  function quickPlan() {
+    if (!REAL.ready) return `<section class="card"><span class="muted">${REAL.err || "Cargando recorridos reales…"}</span></section>`;
+    if (!NT.o && S.loc) NT.o = { lat: S.loc.lat, lon: S.loc.lon, label: "Mi ubicación" };
+    NT.mode = NT.mode || "ahora"; NT.arrive = NT.arrive || "08:30";
+    const seen = new Set(), favs = [...groups().filter(g => g.t.d).map(g => ({ name: g.t.dest, ...g.t.d })), ...(S.recent || [])].filter(f => !seen.has(f.label) && seen.add(f.label)).slice(0, 5);
+    return `<section class="card" id="qp">
+      <div class="field"><span>Desde</span><div class="geo-row"><input id="g-o" placeholder="Dirección o lugar" value="${NT.o ? esc(NT.o.label) : ""}"><button type="button" class="btn" data-act="geo" data-w="o">Buscar</button></div>
+        ${NT.o && NT.o.label === "Mi ubicación" ? "" : '<div class="row"><button type="button" class="btn quiet" data-act="myloc">📍 Usar mi ubicación</button></div>'}<div class="geo-res" id="g-res-o"></div></div>
+      <div class="field"><span>Hasta</span><div class="geo-row"><input id="g-d" placeholder="¿A dónde vas?" value="${NT.d ? esc(NT.d.label) : ""}"><button type="button" class="btn" data-act="geo" data-w="d">Buscar</button></div>
+        ${favs.length ? `<div class="row" style="gap:6px;flex-wrap:wrap">${favs.map(f => `<button type="button" class="pill" style="border:0;cursor:pointer" data-act="geopick" data-w="d" data-lat="${f.lat}" data-lon="${f.lon}" data-label="${esc(f.label)}">${esc(f.name || f.label.split(",")[0])}</button>`).join("")}</div>` : ""}
+        <div class="geo-res" id="g-res-d"></div></div>
+      <div class="seg" role="group" aria-label="Cuándo"><button type="button" data-act="qmode" data-v="ahora" aria-pressed="${NT.mode === "ahora"}">Salir ahora</button><button type="button" data-act="qmode" data-v="llegar" aria-pressed="${NT.mode === "llegar"}">Llegar a las…</button></div>
+      ${NT.mode === "llegar" ? `<label class="field" for="f-time">Hora de llegada<input id="f-time" type="time" value="${NT.arrive}"></label>` : ""}
+      <div class="field"><span>O toca el mapa para marcar <button type="button" class="link" data-act="pickfor" data-w="o">origen</button> · <button type="button" class="link" data-act="pickfor" data-w="d">destino</button></span><div class="map lmap small" data-lmap="pick"></div></div>
+    </section><div id="plan-box"></div>`;
+  }
+  function quickResults(box) {
+    if (!NT.o || !NT.d) { box.innerHTML = `<section class="card flat"><span class="muted">${!NT.o ? "Elige desde dónde sales." : "¿A dónde vas? Busca una dirección, elige un lugar guardado o toca el mapa."}</span></section>`; REAL.drawPick(); return; }
+    const tm = NT.mode === "llegar" ? ((phone.querySelector("#f-time") || {}).value || NT.arrive) : null; if (tm) NT.arrive = tm;
+    const arr = tm ? toMin(tm) : NOW + 60, key = [NT.o.lat, NT.o.lon, NT.d.lat, NT.d.lon, NT.mode, tm, NT.mode === "ahora" ? NOW : ""].join("|");
+    if (NT.key !== key) { const sig = pl => pl ? pl.legs.filter(x => !x.w).map(x => x.k).join(">") || "pie" : "", was = NT.opts ? sig(NT.opts[NT.sel]) : "";
+      NT.key = key; NT.opts = REAL.plans(NT.o, NT.d, TODAY, arr); NT.sel = Math.max(0, NT.opts.findIndex(o => sig(o) === was)); }
+    const pl = NT.opts[NT.sel] || null; NT.plan = pl;
+    if (!pl) { box.innerHTML = `<section class="card"><span class="t" style="font-weight:900">No encontramos un recorrido en Metro o micro</span><span class="muted">Prueba con un punto más cercano a una avenida o estación.</span></section>`; REAL.drawPick(); return; }
+    const d0 = o => NT.mode === "ahora" ? NOW : arr - o.total, nr = o => o.legs.filter(x => !x.w).length;
+    box.innerHTML = `<section class="card"><h2 class="h">${NT.opts.length > 1 ? NT.opts.length + " formas de ir" : "Cómo ir"} <span class="muted">${NT.mode === "ahora" ? "saliendo ahora" : "para llegar a las " + fmt(arr)}</span></h2><div class="list">
+      ${NT.opts.map((o, i) => `<button type="button" class="li" data-act="planopt" data-i="${i}" aria-pressed="${i === NT.sel}" style="flex-direction:column;align-items:stretch;gap:6px;${i === NT.sel ? "outline:2px solid var(--red-strong);border-radius:12px;" : ""}">
+        <span class="row between"><span class="row" style="gap:4px;flex-wrap:wrap">${planChips(o)}</span><span class="eta">${o.total} min</span></span>
+        <span class="muted">${NT.mode === "ahora" ? "Sales ahora" : "Sal ~" + fmt(d0(o))} · llegas ~${fmt(d0(o) + o.total)} · ${o.walkOnly ? "a pie" : nr(o) > 1 ? (nr(o) - 1) + (nr(o) > 2 ? " combinaciones" : " combinación") : "directo"}</span></button>`).join("")}</div></section>
+      <section class="card"><div class="steps">${REAL.legsHTML(pl, d0(pl))}</div>
+        <button type="button" class="btn primary block" data-act="saveplan">Guardar en Mi Rutina</button>
+        <span class="muted">¿Lo haces seguido? Guárdalo y cada día te diremos a qué hora salir, con margen, y te avisaremos si algo cambia.</span></section>`;
+    REAL.drawPick();
+  }
   function realForm() {
     if (!REAL.ready) return `<section class="card"><span class="muted">${REAL.err || "Cargando recorridos reales…"}</span></section>`;
     return `<form id="newform" class="card">
@@ -865,6 +911,18 @@ button:disabled { cursor: not-allowed; opacity: .5; }
         <section class="card"><h2 class="h">Cuándo llegarías</h2>${rangeBar(d, target, extra, base(t))}</section>
         <section class="card flat"><span class="t" style="font-weight:900">Si el ${t.svc} no pasa en 10 min</span><span>Toma el <b>109</b> en el mismo paradero. Te avisamos si conviene cambiar.</span></section>` };
     },
+    guardar() {
+      const pl = NT.plan; if (!pl || !NT.o || !NT.d) return { title: "Guardar en Mi Rutina", body: '<section class="card"><span class="muted">Vuelve a Planifica y elige un recorrido.</span><button class="btn primary block" data-act="tab" data-v="planifica">Ir a Planifica</button></section>' };
+      const hh = m => fmt(m).padStart(5, "0"), defArr = NT.mode === "llegar" ? NT.arrive : hh(Math.ceil((NOW + pl.total) / 5) * 5), wd = ["lun", "mar", "mie", "jue", "vie"];
+      return { title: "Guardar en Mi Rutina", body: `<section class="card"><span class="row" style="gap:4px;flex-wrap:wrap">${planChips(pl)}<span class="muted">${pl.total} min puerta a puerta</span></span><span class="muted">${esc(NT.o.label)} → ${esc(NT.d.label)}</span></section>
+        <form id="newform" class="card">
+          <label class="field" for="f-dest">¿Cómo le llamamos?<input id="f-dest" list="f-dest-list" required value="${esc(NT.d.label.split(",")[0])}"><datalist id="f-dest-list"><option value="Universidad"><option value="Instituto"><option value="Casa"><option value="Trabajo"><option value="Práctica"></datalist></label>
+          <div class="field"><span>¿Qué días lo haces?</span><div class="daypick" role="group" aria-label="Días">${DAYS.map(([k]) => `<button type="button" data-act="pick" aria-pressed="${wd.includes(k)}" data-d="${k}">${k[0].toUpperCase() + k[1]}</button>`).join("")}</div></div>
+          <label class="field" for="f-time">¿A qué hora tienes que llegar?<input id="f-time" type="time" value="${defArr}" required></label>
+          <label class="field" for="f-note">Nombre de la actividad (opcional)<input id="f-note" placeholder="Ej.: Taller de Diseño"></label>
+          <button type="submit" class="btn primary block">${S.trips.length ? "Guardar viaje" : "Activar Mi Rutina"}</button>
+          <span class="muted">Calculamos tu hora de salida con margen y te avisamos solo si algo cambia.</span></form>` };
+    },
     sim(p) {
       const t = S.trips.find(x => x.id === Number(p.id)); if (!simTrip(t)) return { title: "Simular viaje", body: '<section class="card"><span class="muted">Cargando…</span></section>' };
       const m = marginFor(t.day), b = REAL.best(t, m), target = toMin(t.arrive);
@@ -919,24 +977,34 @@ button:disabled { cursor: not-allowed; opacity: .5; }
         <section class="card"><h2 class="h">Actividad</h2><div class="list">${S.history.map(h => `<div class="li"><span class="grow"><span class="t">${esc(h.t)}</span><br><span class="muted">${esc(h.s)}</span></span><span class="eta" style="color:${h.p > 0 ? "var(--good)" : "var(--ink-2)"}">${h.p > 0 ? "+" : ""}${h.p}</span></div>`).join("")}</div></section>` };
     },
     alertas() {
+      if (realMode()) return { title: "Alertas de tus recorridos", body: REAL.ready ? tusLineas(false) : "" };
       return { title: "Alertas y desvíos", body: `${statusAlert()}<section class="card"><h2 class="h">Estado de Metro <span class="pill good">Red operativa</span></h2><div class="lines">${Object.keys(METRO).map(k => `<div class="ln">${line(k)}<span>${k === "L1" ? "Acceso parcial" : "Normal"}</span></div>`).join("")}</div></section><section class="card"><div class="list">
         <div class="li"><span class="svc">109</span><span class="grow"><span class="t">Desvío por obras</span><br><span class="muted">Alameda con Las Rejas · hasta el 30 de noviembre · no se detiene en PI0877</span></span></div>
         <div class="li">${line("L1")}<span class="grow"><span class="t">Estación con acceso parcial</span><br><span class="muted">Un acceso cerrado por mantención de escaleras</span></span></div>
         <div class="li"><span class="svc">I12</span><span class="grow"><span class="t">Paradero trasladado</span><br><span class="muted">PI1290 se mueve 40 m al norte durante la semana</span></span></div></div></section>` };
     },
     comunidad() {
+      if (realMode()) { const mine = Object.entries(S.reported).filter(([k]) => k[0] === "r" && REAL.ready);
+        return { title: "Reportes de la comunidad", body: `<section class="card"><span class="muted">Solo cuentan los reportes de quien validó en ese paradero.</span><div class="list">${mine.length ? mine.map(([k, v]) => `<div class="li"><span class="svc" style="background:var(--ink)">P</span><span class="grow"><span class="t">${esc(v)} · ${esc(sName(Number(k.slice(1))))}</span><br><span class="muted">Tu reporte</span></span></div>`).join("") : '<div class="li muted">Aún no hay reportes en tus paraderos. Responde «¿Pasó tu bus?» en un paradero y aparecerá aquí.</div>'}</div></section>` }; }
       return { title: "Reportes de la comunidad", body: `<section class="card"><span class="muted">Solo cuentan los reportes de quien validó en ese paradero.</span><div class="list">
         <div class="li"><span class="svc">401</span><span class="grow"><span class="t">Pasó lleno · Pajaritos / Av. Sur</span><br><span class="muted">hace 3 min · 4 personas lo confirman</span></span></div>
         <div class="li"><span class="svc">I09</span><span class="grow"><span class="t">No ha pasado en 15 min</span><br><span class="muted">hace 6 min · 2 personas lo confirman</span></span></div>
         <div class="li"><span class="svc">109</span><span class="grow"><span class="t">Pasó · 5 de Abril / Las Rosas</span><br><span class="muted">hace 9 min</span></span></div></div></section>` };
     },
     compartir() {
+      if (realMode()) { const u = upcoming(), t = u && u.t;
+        if (!t) return { title: "Compartir mi viaje", body: '<section class="card"><span class="t" style="font-weight:900">Aún no tienes un viaje guardado</span><span class="muted">Guarda un viaje en Mi Rutina para compartir a qué hora sales y cuándo llegas.</span><button class="btn primary block" data-act="tab" data-v="planifica">Planificar un viaje</button></section>' };
+        const dd = dep(t, marginFor(t.day)), lines = t.plan ? [...new Set(t.plan.legs.filter(x => !x.w).map(x => REAL.routes[x.k].r))] : [t.svc];
+        const text = `Voy a ${t.dest}: salgo ${u.today ? "hoy" : u.tomorrow ? "mañana" : "el " + DAYNAME[t.day].toLowerCase()} a las ${fmt(dd)} en ${lines.join(" y ")} y llego cerca de las ${fmt(dd + base(t))}.`;
+        return { title: "Compartir mi viaje", body: `<section class="card hero"><span class="row" style="gap:4px">${t.plan ? planChips(t.plan) : ""}</span><span style="font-weight:800">${esc(text)}</span><button class="btn primary block" data-act="sharetrip" data-text="${esc(text)}">Compartir</button><span class="muted">Con la alianza, quien reciba el mensaje podría ver tu bus en el mapa en vivo.</span></section>` }; }
       const f = S.following;
       return { title: "Compartir mi viaje", body: f ? `<section class="card hero"><span class="row"><span class="svc">${f.svc}</span><b>Vas en el ${f.svc} a ${esc(SVC[f.svc].dest)}</b></span><span>Patente <b>${SVC[f.svc].plate}</b> · llegada estimada 8:15–8:24</span><span class="muted">Quien reciba el enlace ve el bus en el mapa sin tener la app.</span><button class="btn primary block" data-act="copy">Copiar enlace de seguimiento</button><button class="btn quiet block" data-act="unfollow">Terminar viaje</button></section>` : `<section class="card"><span class="t" style="font-weight:900">No estás siguiendo un bus</span><span class="muted">Abre un recorrido y toca «Voy en este bus» para compartir la patente y la llegada estimada.</span><button class="btn primary" data-act="go" data-page="recorrido" data-svc="401" data-stop="PI1234">Abrir el 401</button></section>` };
     },
     avisos() {
       const tg = (k, t, s) => `<div class="toggle"><span><b>${t}</b><br><span class="muted">${s}</span></span><button class="switch" role="switch" aria-checked="${S.settings[k]}" aria-label="${t}" data-act="toggle" data-k="${k}"></button></div>`;
-      return { title: "Avisos de Mi Rutina", body: `<section class="card">${tg("onlyChange", "Avisar solo si cambia algo", "Con servicio normal no recibes nada")}${tg("early", "Aviso 10 min antes de salir", "Además del aviso por cambios")}</section><section class="card flat"><span class="muted">La meta es que al menos 7 de cada 10 avisos te sirvan. Si un aviso no te sirvió, márcalo y lo ajustamos.</span></section>` };
+      return { title: "Avisos de Mi Rutina", body: `<section class="card">${tg("onlyChange", "Avisar solo si cambia algo", "Con servicio normal no recibes nada")}${tg("early", "Aviso 10 min antes de salir", "Además del aviso por cambios")}</section>
+        ${realMode() && AUTH.user ? `<section class="card"><span class="t" style="font-weight:900">Notificaciones del teléfono</span><span class="muted">${!("Notification" in window) ? "Este navegador no permite notificaciones; te avisaremos dentro de la app." : Notification.permission === "granted" ? "Activadas. Te avisamos 10 min antes y al momento de salir, mientras la app esté abierta." : Notification.permission === "denied" ? "Bloqueadas en este navegador. Te avisaremos dentro de la app." : "Aún no las activas."}</span>
+          <div class="row">${"Notification" in window && Notification.permission === "default" ? '<button class="btn primary" data-act="perm">Activar notificaciones</button>' : ""}<button class="btn" data-act="testaviso">Probar un aviso</button></div></section>` : ""}<section class="card flat"><span class="muted">La meta es que al menos 7 de cada 10 avisos te sirvan. Si un aviso no te sirvió, márcalo y lo ajustamos.</span></section>` };
     },
     privacidad() {
       const tg = (k, t, s) => `<div class="toggle"><span><b>${t}</b><br><span class="muted">${s}</span></span><button class="switch" role="switch" aria-checked="${S.settings[k]}" aria-label="${t}" data-act="toggle" data-k="${k}"></button></div>`;
@@ -957,7 +1025,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
   store.get("rp-accounts", []).forEach(a => { if (a && a.email && a.email !== DEMO_EMAIL && !AUTH.accounts.some(x => x.email === a.email)) AUTH.accounts.push(a); });
   const saveAccounts = () => store.set("rp-accounts", AUTH.accounts.filter(a => a.email !== DEMO_EMAIL).map(({ pass, isNew, ...a }) => a));
-  const KEEP = ["trips", "exceptions", "margin", "points", "history", "tne", "qr", "moves", "settings", "suggestion", "loc"];
+  const KEEP = ["recent", "notified", "trips", "exceptions", "margin", "points", "history", "tne", "qr", "moves", "settings", "suggestion", "loc"];
   function saveState() { if (!AUTH.user || isDemo()) return; const o = {}; KEEP.forEach(k => o[k] = S[k]); store.set("rp-state:" + AUTH.user.email, o); }
   function loadState(email) { const o = store.get("rp-state:" + email, null); if (o) KEEP.forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); return !!o; }
   function saveSession() { if (AUTH.user) store.set("rp-session", { email: AUTH.user.email }); else store.del("rp-session"); }
@@ -993,7 +1061,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     if (v === "forgot") return `<div class="auth"><div class="auth-hero"><div class="pagehead">${back("login")}<h1 style="font-size:24px">Recuperar acceso</h1></div><p>Te enviaríamos un enlace para crear una contraseña nueva.</p></div>
         <form class="auth-body" id="forgotform" novalidate><label class="field" for="r-email">Correo<input id="r-email" type="email" placeholder="tucorreo@ejemplo.cl" required></label><div class="err" id="r-err" role="alert"></div>
         <button type="submit" class="btn primary lg block">Enviar enlace</button><div class="hint">En este prototipo no se envían correos.</div></form></div>`;
-    if (v === "signup1") return `<div class="auth"><div class="auth-hero"><div class="pagehead">${back("welcome")}<h1 style="font-size:24px">Crea tu cuenta</h1></div>${dots(1)}<p>Paso 1 de 3 · Tus datos</p></div>
+    if (v === "signup1") return `<div class="auth"><div class="auth-hero"><div class="pagehead">${back("welcome")}<h1 style="font-size:24px">Crea tu cuenta</h1></div>${dots(1)}<p>Paso 1 de 3 · Tus datos</p>${AUTH.pendingSave ? "<p><b>Crea tu cuenta para guardar este viaje en Mi Rutina.</b> No perderás lo que planificaste.</p>" : ""}</div>
         <form class="auth-body" id="signup1form" novalidate>
           <label class="field" for="s-name">Nombre y apellido<input id="s-name" autocomplete="name" placeholder="Ej.: Camila Rojas" value="${esc(dr.name || "")}" required></label>
           <label class="field" for="s-email">Correo<input id="s-email" type="email" autocomplete="email" placeholder="tucorreo@ejemplo.cl" value="${esc(dr.email || "")}" required></label>
@@ -1039,7 +1107,9 @@ button:disabled { cursor: not-allowed; opacity: .5; }
       const had = loadState(acc.email);
       S.tab = had && S.trips.length ? "inicio" : "rutina"; S.view = "hoy";
     } else { S = initial(); S.tab = "inicio"; }
-    S.stack = []; S.splash = false; saveSession(); saveState();
+    S.stack = []; S.splash = false;
+    if (AUTH.pendingSave && NT.plan && acc.email !== DEMO_EMAIL) { S.tab = "planifica"; S.stack = [{ name: "guardar" }]; }
+    AUTH.pendingSave = false; saveSession(); saveState();
   }
   function lockCard(what, icon) {
     return `<section class="card lock">${icon || I.rutina}<h2 class="h" style="justify-content:center">${what}</h2><span class="muted">Crea una cuenta gratis o inicia sesión para usar esta sección.</span>
@@ -1069,14 +1139,29 @@ button:disabled { cursor: not-allowed; opacity: .5; }
            : { inicio: tabInicio, planifica: tabPlanifica, rutina: tabRutina, billetera: tabBilletera, mas: tabMas }[S.tab]();
     }
     const t = nextTrip();
-    const notif = S.scenario === "irregular" && !S.notifShown && t ? `<div class="notif" role="alert"><span class="app">${APP_ICON}red precisa · Mi Rutina · ahora</span><b>Sal a las ${fmt(dep(t, marginFor(t.day)))} hoy (6 min antes)</b><span>El ${esc(t.svc)} viene irregular en ${esc(STOPS[t.stop] ? "Pajaritos" : (t.stopName || "tu paradero"))}.</span></div>` : "";
+    const notif = S.banner ? `<div class="notif" role="alert"><span class="app">${APP_ICON}red precisa · Mi Rutina · ahora</span><b>${esc(S.banner.title)}</b><span>${esc(S.banner.body)}</span></div>` : S.scenario === "irregular" && !S.notifShown && t ? `<div class="notif" role="alert"><span class="app">${APP_ICON}red precisa · Mi Rutina · ahora</span><b>Sal a las ${fmt(dep(t, marginFor(t.day)))} hoy (6 min antes)</b><span>El ${esc(t.svc)} viene irregular en ${esc(STOPS[t.stop] ? "Pajaritos" : (t.stopName || "tu paradero"))}.</span></div>` : "";
     phone.innerHTML = `<header class="top"><div class="statusbar"><span>${fmt(NOW)}</span><span>5G · 82%</span></div>${head}</header>${notif}
       <main class="screen">${body}</main>
       <nav class="nav" aria-label="Navegación principal">${tabs.map(([k, n]) => `<button data-act="tab" data-v="${k}" ${!page && S.tab === k ? 'aria-current="page"' : ""}>${I[k]}<span>${n}</span>${k === "rutina" ? '<span class="new">Nuevo</span>' : ""}</button>`).join("")}</nav>
       ${S.toast ? `<div class="toast" role="status">${S.toast}</div>` : ""}${S.splash ? `<div class="splash" aria-hidden="true"><span class="ic">${SPLASH_ICON}</span><span class="wm">${WORDMARK}</span><small>Sal a la hora justa</small></div>` : ""}`;
     if (realMode()) { REAL.load(); REAL.pickMap = null; SIM.m = null; SIM.bus = null; REAL.mount(); if (phone.querySelector("#plan-box")) updPlan(); }
-    if (notif) { S.notifShown = true; setTimeout(() => { const n = phone.querySelector(".notif"); if (n) n.remove(); }, 5000); }
+    if (notif) { S.notifShown = true; setTimeout(() => { S.banner = null; const n = phone.querySelector(".notif"); if (n) n.remove(); }, 6000); }
   }
+  // Avisos de Mi Rutina: notificación del navegador (si hay permiso) + aviso dentro de la app.
+  // ponytail: solo con la app abierta (sin servidor de push); en la app real irían como push del sistema
+  function avisar(title, body) {
+    S.banner = { title, body };
+    try { if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body, icon: "/icon-192.png", tag: "rp-salida" }); } catch (e) {}
+    const ae = document.activeElement; if (!(ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName))) render();
+  }
+  function pedirPermiso() { try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) {} }
+  function salidaTxt(t) { const lines = t.plan ? [...new Set(t.plan.legs.filter(x => !x.w).map(x => REAL.routes[x.k].r))].join(" › ") : t.svc; return `${t.dest} a las ${fmt(toMin(t.arrive))} · ${lines}${simTrip(t) ? " · llegas a tiempo " + odds(REAL.best(t, marginFor(t.day)).P) + " veces" : ""}`; }
+  setInterval(() => {
+    if (!AUTH.user || !realMode()) return; tick(); const t = nextTrip(); if (!t) return;
+    const d = dep(t, marginFor(t.day)), left = d - NOW, k = t.id + ":" + new Date().toDateString();
+    if (S.settings.early && left <= 10 && left > 1 && !S.notified[k + ":10"]) { S.notified[k + ":10"] = 1; saveState(); avisar(`Sal en ${left} min (a las ${fmt(d)})`, salidaTxt(t)); }
+    else if (left <= 1 && left > -3 && !S.notified[k + ":0"]) { S.notified[k + ":0"] = 1; saveState(); avisar(`Sal ahora para llegar a tiempo`, salidaTxt(t)); }
+  }, 20000);
   let tt;
   function toast(m) { S.toast = m; render(); clearTimeout(tt); tt = setTimeout(() => { S.toast = null; render(); }, 3000); }
   function addPoints(n, t) { S.points += n; S.history.unshift({ t, s: "Hoy " + fmt(NOW), p: n }); }
@@ -1085,7 +1170,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     const el = e.target.closest("[data-act]"); if (!el) return;
     const d = el.dataset, a = d.act;
     if (a === "auth") { AUTH.view = d.v; if (AUTH.guest && !AUTH.user) AUTH.guest = false; render(); const f = phone.querySelector("input"); if (f && d.v !== "welcome") f.focus(); return; }
-    if (a === "guest") { AUTH.guest = true; S = initial(); S.trips = []; S.tab = "inicio"; render(); return; }
+    if (a === "guest") { AUTH.guest = true; AUTH.pendingSave = false; S = initial(); S.trips = []; S.tab = "inicio"; render(); return; }
     if (a === "logout") { saveState(); AUTH.user = null; AUTH.guest = false; AUTH.view = "welcome"; saveSession(); S = initial(); toast("Cerraste sesión."); return; }
     if (a === "showpw") { const inp = phone.querySelector("#" + d.for); const show = inp.type === "password"; inp.type = show ? "text" : "password"; el.textContent = show ? "Ocultar" : "Mostrar"; el.setAttribute("aria-label", show ? "Ocultar contraseña" : "Mostrar contraseña"); return; }
     if (a === "student") { AUTH.draft.student = d.v === "yes"; if (AUTH.draft.student && !AUTH.draft.uni) AUTH.draft.uni = "Universidad"; render(); return; }
@@ -1096,12 +1181,22 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     if (a === "delgroup") { const g = groups().find(x => x.key === d.g); if (!g) return;
       if (!confirm(`¿Eliminar «${g.t.dest}» (${g.days.length} ${g.days.length === 1 ? "día" : "días"})? No se puede deshacer.`)) return;
       S.trips = S.trips.filter(x => grpKey(x) !== g.key); if (NT.editKey === g.key) { NT = {}; S.stack = []; } S.tab = "rutina"; toast("Viaje eliminado de tu rutina."); return; }
+    if (a === "perm") { try { Notification.requestPermission().then(() => render()); } catch (e) {} return; }
+    if (a === "testaviso") { const t = upcoming() && upcoming().t; avisar(t ? `Sal a las ${fmt(dep(t, marginFor(t.day)))}` : "Así se ve un aviso", t ? salidaTxt(t) : "Guarda un viaje y te avisaremos cuándo salir."); return; }
+    if (a === "qmode") { NT.mode = d.v; NT.key = null; render(); return; }
+    if (a === "saveplan") { if (!NT.plan) return;
+      if (!AUTH.user) { AUTH.pendingSave = true; AUTH.guest = false; AUTH.view = "signup1"; render(); return; }
+      S.stack.push({ name: "guardar" }); render(); phone.querySelector(".screen").scrollTop = 0; return; }
+    if (a === "sharetrip") { const text = d.text;
+      if (navigator.share) navigator.share({ title: "Mi viaje", text }).catch(() => {});
+      else navigator.clipboard.writeText(text).then(() => toast("Copiado. Pégalo en WhatsApp o donde quieras."), () => toast(text)); return; }
     if (a === "planopt") { NT.sel = Number(d.i); updPlan(); return; }
     if (a === "geopick") { setPoint(d.w, { lat: Number(d.lat), lon: Number(d.lon), label: d.label }); return; }
     if (a === "myloc") { askLoc(loc => setPoint("o", { lat: loc.lat, lon: loc.lon, label: "Mi ubicación" })); return; }
     if (a === "pickfor") { NT.pickFor = d.w; toast(d.w === "o" ? "Toca el mapa para marcar tu origen." : "Toca el mapa para marcar tu destino."); return; }
     if (a === "loc") { askLoc(() => render()); return; }
     if (a === "tab") { S.tab = d.v; S.stack = []; render(); phone.querySelector(".screen").scrollTop = 0; }
+    else if (a === "go" && d.page === "nuevo" && realMode()) { S.tab = "planifica"; S.stack = []; render(); phone.querySelector(".screen").scrollTop = 0; }
     else if (a === "go") { S.stack.push({ name: d.page, stop: d.stop, svc: d.svc, id: d.id, opt: d.opt, card: d.card, idx: d.idx }); if (d.page === "nuevo") NT = {}; render(); phone.querySelector(".screen").scrollTop = 0; }
     else if (a === "back") { S.stack.pop(); clearInterval(SIM.timer); SIM.timer = null; SIM.t = null; render(); }
     else if (a === "simplay") { if (SIM.timer) { clearInterval(SIM.timer); SIM.timer = null; el.textContent = "▶ Seguir"; return; }
@@ -1125,7 +1220,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     else if (a === "redeem") { const p = Number(d.p); if (S.points < p) return; S.points -= p; S.history.unshift({ t: "Canjeaste: " + d.t, s: "Hoy " + fmt(NOW), p: -p }); if (d.id === "viaje") { S.tne += 260; S.moves.unshift({ t: "Viaje Red Campus", s: "Hoy " + fmt(NOW), a: 260 }); } toast(d.id === "viaje" ? "1 viaje TNE sumado a tu saldo." : "Canjeado: " + d.t + ". Muestra el código en el local."); }
     else if (a === "toggle") { S.settings[d.k] = !S.settings[d.k]; render(); }
     else if (a === "scen") { S.scenario = d.v; S.notifShown = false; S.tab = d.v === "normal" ? "mas" : "rutina"; S.stack = []; toast(d.v === "normal" ? "Servicio normal." : d.v === "irregular" ? "Simulando: el bus viene irregular." : "Simulando: el bus perdió la señal GPS."); }
-    else if (a === "deltrip") { S.trips = S.trips.filter(x => x.id !== Number(d.id)); toast("Viaje borrado."); }
+    else if (a === "deltrip") { if (!confirm("¿Borrar este viaje de este día?")) return; S.trips = S.trips.filter(x => x.id !== Number(d.id)); toast("Viaje borrado."); }
     else if (a === "wipe") { S.trips = []; S.suggestion = false; toast("Rutina borrada. Puedes crearla de nuevo cuando quieras."); }
   });
   phone.addEventListener("change", e => { if (e.target.id === "f-time" && realMode()) updPlan(); });
@@ -1184,7 +1279,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     const editing = NT.editKey; if (editing) S.trips = S.trips.filter(x => grpKey(x) !== editing);
     const first = !S.trips.length && !editing, g = "g" + Date.now();
     days.forEach((dd, i) => S.trips.push({ id: Date.now() + i, g, day: dd, dest, note, arrive: time, svc, stop, dur, ...extra })); NT = {};
-    if (first && !isDemo()) addPoints(50, "Activaste Mi Rutina");
+    if (first && !isDemo()) { addPoints(50, "Activaste Mi Rutina"); if (S.settings.onlyChange || S.settings.early) pedirPermiso(); }
     S.stack = []; S.tab = "rutina"; S.view = "hoy"; toast(editing ? "Rutina actualizada." : first && !isDemo() ? "¡Mi Rutina activada! +50 puntos Red Campus." : "Viaje guardado en " + days.length + (days.length === 1 ? " día." : " días."));
   });
 
