@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ef3340">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Red Precisa">
+<title>Red Precisa</title>
+<meta name="description" content="Red Precisa: te dice a qué hora salir para llegar a tiempo a clases. Prototipo académico en alianza con Red Movilidad.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlJlZCBQcmVjaXNhIMOtY29ubyBkZSBhcHAiPjx0aXRsZT5SZWQgUHJlY2lzYSDDrWNvbm8gZGUgYXBwPC90aXRsZT48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNSIgZmlsbD0iI0VGMzM0MCIvPjxwYXRoIGQ9Ik0zMi4wMCA1MS4xMCBMMjAuNzkgMzQuODEgQTEzLjYwIDEzLjYwIDAgMSAxIDQzLjIxIDM0LjgxIFoiIGZpbGw9IiNGRkZGRkYiLz48cGF0aCBkPSJNMzIuMDAgMjcuMTAgTDM1LjYwIDIwLjg2IiBzdHJva2U9IiNFRjMzNDAiIHN0cm9rZS13aWR0aD0iNC4xNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGNpcmNsZSBjeD0iMzIuMDAiIGN5PSIyNy4xMCIgcj0iMy4zNiIgZmlsbD0iI0VGMzM0MCIvPjxjaXJjbGUgY3g9IjMyLjAwIiBjeT0iMTcuMTAiIHI9IjEuNTIiIGZpbGw9IiNFRjMzNDAiLz48L3N2Zz4=">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* Sistema visual basado en Red: rojo (Pantone 032 C aprox.) y blanco, tipografía redondeada (Nunito como sustituto libre de Bariol).
+   Layout: teléfono centrado con panel de controles de la demo al costado (debajo en móviles). Tema único claro, como la app de Red. */
+:root {
+  --red: #ef3340;          /* Pantone Red 032 C aprox. */
+  --red-strong: #c81f2d;   /* rojo para texto y botones con texto blanco (contraste AA) */
+  --red-soft: #fdecee;
+  --white: #ffffff;
+  --ink: #1d1d1f;
+  --ink-2: #5f6368;
+  --line: #e3e5e8;
+  --bg: #f4f5f7;
+  --good: #1e7d4f; --good-soft: #e3f4ea;
+  --warn: #9a5800; --warn-soft: #fff1d6;
+  --grey-soft: #eef0f2;
+  --font: "Nunito", "Bariol", "Varela Round", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .5; }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+.stage { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-start; padding: 24px 16px 40px; }
+.phone { width: 390px; max-width: 100%; height: 830px; background: var(--bg); border: 1px solid var(--line); border-radius: 42px; overflow: hidden; position: relative; display: flex; flex-direction: column; box-shadow: 0 24px 60px rgba(20,20,30,.16); }
+@media (max-width: 480px) { .stage { padding: 0; gap: 0; } .phone { border-radius: 0; border: 0; height: 100dvh; width: 100%; box-shadow: none; } }
+
+/* Cabecera roja estilo Red */
+.top { background: var(--red); color: var(--white); padding: 12px 18px 14px; display: flex; flex-direction: column; gap: 10px; }
+.statusbar { display: flex; justify-content: space-between; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.brandrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.logo { font-weight: 900; font-size: 26px; letter-spacing: -.02em; line-height: 1; display: flex; align-items: baseline; gap: 6px; }
+.logo small { font-weight: 700; font-size: 15px; letter-spacing: 0; opacity: .95; }
+.demo-tag { font-size: 10px; font-weight: 800; background: rgba(255,255,255,.2); border-radius: 999px; padding: 3px 8px; text-transform: uppercase; letter-spacing: .05em; }
+.pagehead { display: flex; align-items: center; gap: 10px; }
+.pagehead h1 { margin: 0; font-size: 22px; font-weight: 900; }
+.back { border: 0; background: rgba(255,255,255,.18); color: var(--white); width: 36px; height: 36px; border-radius: 50%; font-size: 20px; font-weight: 900; display: grid; place-items: center; flex: none; }
+.search { display: flex; align-items: center; gap: 10px; background: var(--white); color: var(--ink-2); border-radius: 14px; padding: 12px 14px; font-weight: 700; border: 0; width: 100%; text-align: left; font-size: 15px; }
+.tabs2 { display: flex; background: rgba(0,0,0,.14); border-radius: 12px; padding: 3px; gap: 3px; }
+.tabs2 button { flex: 1; border: 0; background: transparent; color: var(--white); font-weight: 800; padding: 8px; border-radius: 9px; font-size: 14px; }
+.tabs2 button[aria-pressed="true"] { background: var(--white); color: var(--red-strong); }
+
+.screen { flex: 1; overflow-y: auto; padding: 14px 14px 22px; display: flex; flex-direction: column; gap: 12px; }
+.screen > * { flex-shrink: 0; }
+.card { background: var(--white); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.card.flat { box-shadow: none; border: 1px solid var(--line); }
+.h { font-weight: 900; font-size: 16px; margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.h a, .link { color: var(--red-strong); font-weight: 800; font-size: 13px; background: none; border: 0; padding: 0; text-decoration: none; }
+.muted { color: var(--ink-2); font-size: 13px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.row.between { justify-content: space-between; flex-wrap: nowrap; }
+.btn { border: 2px solid var(--red-strong); background: var(--white); color: var(--red-strong); border-radius: 999px; padding: 9px 16px; font-weight: 800; font-size: 14px; }
+.btn.primary { background: var(--red-strong); color: var(--white); }
+.btn.quiet { border-color: var(--line); color: var(--ink); }
+.btn.block { width: 100%; }
+.svc { background: var(--red-strong); color: var(--white); font-weight: 900; border-radius: 8px; padding: 3px 8px; font-size: 14px; min-width: 46px; text-align: center; font-variant-numeric: tabular-nums; flex: none; }
+.svc.metro { color: #fff; }
+.svc.metro.l2 { color: #1d1d1f; }
+.lines { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.lines .ln { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; color: var(--ink-2); text-align: center; }
+.list { display: flex; flex-direction: column; }
+.li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; font-size: 14px; }
+.li:first-child { border-top: 0; }
+.li .grow { flex: 1; min-width: 0; }
+.li .t { font-weight: 800; }
+.eta { text-align: right; font-weight: 900; font-variant-numeric: tabular-nums; font-size: 16px; white-space: nowrap; }
+.eta small { display: block; font-size: 11px; font-weight: 700; color: var(--ink-2); }
+.pill { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--grey-soft); color: var(--ink-2); white-space: nowrap; }
+.pill.good { background: var(--good-soft); color: var(--good); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.red { background: var(--red-soft); color: var(--red-strong); }
+.alert { display: flex; gap: 10px; padding: 12px; border-radius: 14px; font-size: 14px; line-height: 1.35; align-items: flex-start; }
+.alert .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex: none; }
+.alert.good { background: var(--good-soft); } .alert.good .dot { background: var(--good); }
+.alert.warn { background: var(--warn-soft); } .alert.warn .dot { background: var(--warn); }
+.alert.grey { background: var(--grey-soft); } .alert.grey .dot { background: var(--ink-2); }
+.map { position: relative; border-radius: 18px; overflow: hidden; height: 190px; background: #eef1ea; }
+.map svg { width: 100%; height: 100%; display: block; }
+.hero { border: 2px solid var(--red); }
+.leave { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.leave .big { font-size: 56px; font-weight: 900; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.count { color: var(--red-strong); font-weight: 900; }
+.seg { display: flex; background: var(--grey-soft); border-radius: 12px; padding: 3px; gap: 3px; }
+.seg button { flex: 1; border: 0; background: transparent; padding: 8px 4px; border-radius: 9px; font-weight: 800; font-size: 13px; color: var(--ink-2); }
+.seg button[aria-pressed="true"] { background: var(--white); color: var(--red-strong); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.quick button { border: 0; background: var(--white); border-radius: 16px; padding: 12px 4px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.quick svg { width: 24px; height: 24px; color: var(--red-strong); }
+.nav { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--white); border-top: 1px solid var(--line); padding: 6px 2px 14px; }
+.nav button { border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 800; color: var(--ink-2); padding: 6px 0; position: relative; }
+.nav svg { width: 24px; height: 24px; }
+.nav button[aria-current="page"] { color: var(--red-strong); }
+.nav .new { position: absolute; top: 0; right: 6px; background: var(--red); color: var(--white); font-size: 9px; padding: 1px 5px; border-radius: 999px; }
+.steps .st { display: grid; grid-template-columns: 46px 1fr; gap: 10px; padding: 8px 0 8px 12px; margin-left: 18px; border-left: 3px solid var(--line); font-size: 14px; }
+.steps .st b { font-variant-numeric: tabular-nums; }
+.range { position: relative; height: 54px; margin: 8px 6px 0; }
+.range .track { position: absolute; left: 0; right: 0; top: 18px; height: 6px; background: var(--grey-soft); border-radius: 3px; }
+.range .band { position: absolute; top: 14px; height: 14px; background: var(--red-soft); border: 2px solid var(--red); border-radius: 8px; }
+.range .p50 { position: absolute; top: 12px; width: 4px; height: 18px; background: var(--red-strong); border-radius: 2px; }
+.range .tg { position: absolute; top: 4px; bottom: 12px; border-left: 2px dashed var(--ink); }
+.range .lab { position: absolute; top: 36px; font-size: 12px; color: var(--ink-2); transform: translateX(-50%); white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
+.range .lab.tgl { top: -12px; color: var(--ink); font-weight: 900; }
+.wallet { border-radius: 18px; padding: 16px; color: var(--white); display: flex; flex-direction: column; gap: 6px; }
+.wallet.tne { background: linear-gradient(135deg, #2f9fd8, #1f6fa8); }
+.wallet.qr { background: linear-gradient(135deg, var(--red), #b0141f); }
+.wallet .amt { font-size: 30px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.bar { height: 8px; background: var(--grey-soft); border-radius: 4px; overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--red); }
+.points { font-size: 46px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.qrbox { position: relative; width: 220px; height: 220px; margin: 0 auto; }
+.qrbox .stamp { position: absolute; inset: 0; display: grid; place-items: center; }
+.qrbox .stamp span { background: var(--red-strong); color: var(--white); font-weight: 900; padding: 6px 12px; border-radius: 8px; transform: rotate(-12deg); font-size: 14px; }
+.toggle { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.toggle:first-child { border-top: 0; }
+.switch { width: 48px; height: 28px; border-radius: 999px; border: 0; background: var(--line); position: relative; flex: none; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--white); transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.switch[aria-checked="true"] { background: var(--red-strong); }
+.switch[aria-checked="true"]::after { left: 23px; }
+.field { display: flex; flex-direction: column; gap: 6px; font-weight: 800; font-size: 14px; }
+.field input, .field select { font: inherit; font-weight: 700; border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; background: var(--white); color: var(--ink); }
+.daypick { display: flex; gap: 6px; }
+.daypick button { flex: 1; border: 1px solid var(--line); background: var(--white); border-radius: 10px; padding: 8px 0; font-weight: 900; }
+.daypick button[aria-pressed="true"] { background: var(--red-strong); color: var(--white); border-color: var(--red-strong); }
+.amounts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.amounts button { border: 2px solid var(--line); background: var(--white); border-radius: 12px; padding: 12px 0; font-weight: 900; font-variant-numeric: tabular-nums; }
+.amounts button[aria-pressed="true"] { border-color: var(--red-strong); color: var(--red-strong); background: var(--red-soft); }
+.routeline { position: relative; padding-left: 26px; }
+.routeline::before { content: ""; position: absolute; left: 9px; top: 6px; bottom: 6px; width: 4px; background: var(--red); border-radius: 2px; }
+.stopdot { position: relative; padding: 7px 0; font-size: 14px; display: flex; justify-content: space-between; gap: 8px; }
+.stopdot::before { content: ""; position: absolute; left: -22px; top: 11px; width: 10px; height: 10px; border-radius: 50%; background: var(--white); border: 3px solid var(--red); }
+.stopdot.me::before { background: var(--red); }
+.stopdot .busmark { font-size: 12px; font-weight: 900; color: var(--white); background: var(--ink); border-radius: 6px; padding: 1px 6px; }
+.notif { position: absolute; left: 10px; right: 10px; top: 44px; z-index: 40; background: var(--white); border-radius: 18px; padding: 12px 14px; box-shadow: 0 12px 30px rgba(0,0,0,.22); font-size: 14px; display: flex; flex-direction: column; gap: 2px; animation: drop .35s ease-out; }
+.notif .app { font-size: 12px; color: var(--ink-2); font-weight: 800; }
+.toast { position: absolute; left: 14px; right: 14px; bottom: 90px; z-index: 50; background: var(--ink); color: var(--white); border-radius: 14px; padding: 12px 14px; font-size: 14px; font-weight: 700; animation: drop .25s ease-out; }
+@keyframes drop { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+.panel { width: 320px; max-width: 100%; display: flex; flex-direction: column; gap: 12px; }
+.panel .card h2 { margin: 0; font-size: 20px; font-weight: 900; }
+.panel p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.5; }
+.radio { display: flex; flex-direction: column; gap: 6px; }
+.radio label { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; font-size: 14px; cursor: pointer; }
+.radio input { accent-color: var(--red-strong); margin-top: 4px; }
+@media (max-width: 480px) { .panel { padding: 0 14px; } }
+
+.logo-svg { display: block; height: 34px; width: auto; }
+.logo-mini { display: flex; align-items: center; gap: 6px; }
+.logo-mini svg { height: 26px; width: 26px; }
+.splash { position: absolute; inset: 0; z-index: 60; background: var(--red); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; color: #fff; animation: splashOut .4s ease-in 1.5s forwards; }
+.splash .ic svg { width: 96px; height: 96px; filter: drop-shadow(0 8px 18px rgba(0,0,0,.18)); border-radius: 24px; }
+.splash .wm svg { height: 40px; width: auto; }
+.splash small { font-weight: 800; opacity: .9; letter-spacing: .02em; }
+@keyframes splashOut { to { opacity: 0; visibility: hidden; } }
+.notif .app { display: flex; align-items: center; gap: 6px; }
+.notif .app svg { width: 16px; height: 16px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .splash { animation: splashOut 0s 1.2s forwards; } }
+
+
+/* ---------- Cuenta: bienvenida, inicio de sesión y registro ---------- */
+.auth { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+.auth-hero { background: var(--red); color: #fff; padding: 14px 22px 30px; display: flex; flex-direction: column; gap: 18px; }
+.auth-hero .logo-svg { height: 40px; }
+.auth-hero h1 { margin: 0; font-size: 28px; font-weight: 900; line-height: 1.1; text-wrap: balance; }
+.auth-hero p { margin: 0; font-size: 15px; font-weight: 700; opacity: .95; }
+.auth-body { padding: 20px 18px 28px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
+.auth-body h2 { margin: 0; font-size: 22px; font-weight: 900; }
+.btn.white { background: #fff; color: var(--red-strong); border-color: #fff; }
+.btn.lg { padding: 13px 18px; font-size: 16px; }
+.pw { position: relative; display: flex; }
+.pw input { flex: 1; padding-right: 74px; }
+.pw button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: var(--red-strong); font-weight: 800; font-size: 13px; padding: 6px 8px; }
+.err { color: var(--red-strong); font-size: 13px; font-weight: 800; min-height: 1em; }
+.err:empty { display: none; }
+.hint { background: var(--grey-soft); border-radius: 12px; padding: 10px 12px; font-size: 13px; color: var(--ink-2); line-height: 1.4; }
+.steps-dots { display: flex; gap: 6px; }
+.steps-dots span { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.35); }
+.steps-dots span.on { background: #fff; }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; font-weight: 600; line-height: 1.35; }
+.check input { width: 20px; height: 20px; accent-color: var(--red-strong); flex: none; margin-top: 1px; }
+.choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.choice button { border: 2px solid var(--line); background: var(--white); border-radius: 14px; padding: 14px 10px; font-weight: 800; text-align: left; display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+.choice button small { font-weight: 600; color: var(--ink-2); font-size: 12px; }
+.choice button[aria-pressed="true"] { border-color: var(--red-strong); background: var(--red-soft); }
+.meter { height: 6px; border-radius: 3px; background: var(--grey-soft); overflow: hidden; }
+.meter span { display: block; height: 100%; transition: width .2s; }
+.profile { display: flex; gap: 12px; align-items: center; }
+.avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--red-strong); color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 20px; flex: none; }
+.lock { text-align: center; align-items: center; padding: 26px 18px; }
+.lock svg { width: 44px; height: 44px; color: var(--red-strong); }
+
+@media (prefers-reduced-motion: reduce) { .notif, .toast { animation: none; } .switch::after { transition: none; } }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone" id="phone" aria-label="Prototipo Red Precisa"></div>
+</div>
+<script>
+(function () {
+  "use strict";
+  const LOGO_NEG = "<svg class=\"logo-svg\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 306 72\" width=\"306\" height=\"72\" role=\"img\" aria-label=\"Red Precisa negativo\"><path d=\"M36.00 61.00 L21.99 40.63 A17.00 17.00 0 1 1 50.01 40.63 Z\" fill=\"#FFFFFF\"/><path d=\"M36.00 31.00 L40.50 23.21\" stroke=\"#EF3340\" stroke-width=\"5.20\" stroke-linecap=\"round\"/><circle cx=\"36.00\" cy=\"31.00\" r=\"4.20\" fill=\"#EF3340\"/><circle cx=\"36.00\" cy=\"18.50\" r=\"1.90\" fill=\"#EF3340\"/><path d=\"M78.292 47.396Q76.356 47.396 75.322 46.384Q74.288 45.372 74.288 43.436V28.872Q74.288 26.98 75.27799999999999 25.968Q76.268 24.956 78.116 24.956Q79.964 24.956 80.932 25.968Q81.9 26.98 81.9 28.872V29.048000000000002Q82.516 27.508000000000003 83.748 26.496000000000002Q85.55199999999999 24.956 88.28 24.868000000000002Q89.556 24.824 90.19399999999999 25.506Q90.832 26.188000000000002 90.876 28.036Q90.876 29.62 90.21600000000001 30.544000000000004Q89.556 31.468000000000004 87.708 31.644L86.696 31.732Q84.364 31.952 83.30799999999999 33.03Q82.252 34.108000000000004 82.252 36.22V43.436Q82.252 45.372 81.24 46.384Q80.228 47.396 78.292 47.396Z M104.576 47.484Q100.616 47.484 97.734 46.098Q94.85199999999999 44.712 93.31199999999998 42.160000000000004Q91.77199999999999 39.608000000000004 91.77199999999999 36.132000000000005Q91.77199999999999 32.788 93.246 30.258Q94.72 27.728 97.294 26.298000000000002Q99.868 24.868000000000002 103.16799999999999 24.868000000000002Q105.588 24.868000000000002 107.568 25.638Q109.548 26.408 110.95599999999999 27.882Q112.36399999999999 29.356 113.09 31.424000000000003Q113.816 33.492000000000004 113.816 36.044Q113.816 36.924 113.332 37.342Q112.848 37.76 111.792 37.76H99.252Q99.56 39.476 100.52799999999999 40.356Q101.892 41.72 104.79599999999999 41.72Q105.764 41.72 107.018 41.478Q108.27199999999999 41.236000000000004 109.416 40.79600000000001Q110.56 40.356 111.396 40.641999999999996Q112.232 40.928 112.69399999999999 41.61Q113.15599999999999 42.292 113.19999999999999 43.150000000000006Q113.244 44.008 112.804 44.822Q112.36399999999999 45.636 111.35199999999999 46.076Q109.812 46.78 108.074 47.132000000000005Q106.336 47.484 104.576 47.484ZM99.208 34.064H107.392Q107.304 32.832 106.952 31.996000000000002Q106.512 30.984 105.654 30.456000000000003Q104.79599999999999 29.928 103.52 29.928Q102.15599999999999 29.928 101.166 30.566000000000003Q100.17599999999999 31.204 99.648 32.436Q99.33999999999999 33.14 99.208 34.064Z M125.05199999999999 47.484Q122.27999999999999 47.484 120.14599999999999 46.120000000000005Q118.01199999999999 44.756 116.80199999999999 42.204Q115.59199999999998 39.652 115.59199999999998 36.176Q115.59199999999998 32.612 116.80199999999999 30.104Q118.01199999999999 27.596 120.14599999999999 26.232Q122.27999999999999 24.868000000000002 125.05199999999999 24.868000000000002Q127.47199999999998 24.868000000000002 129.408 26.012Q130.772 26.848000000000003 131.51999999999998 27.992V19.544Q131.51999999999998 17.608 132.53199999999998 16.596000000000004Q133.54399999999998 15.584000000000003 135.43599999999998 15.584000000000003Q137.284 15.584000000000003 138.31799999999998 16.596000000000004Q139.35199999999998 17.608 139.35199999999998 19.544V43.436Q139.35199999999998 45.372 138.36199999999997 46.384Q137.37199999999999 47.396 135.48 47.396Q133.63199999999998 47.396 132.61999999999998 46.384Q131.784 45.548 131.652 44.14Q130.94799999999998 45.416 129.54 46.252Q127.55999999999999 47.484 125.05199999999999 47.484ZM127.55999999999999 41.72Q128.748 41.72 129.67199999999997 41.126Q130.59599999999998 40.532 131.10199999999998 39.322Q131.60799999999998 38.112 131.60799999999998 36.176Q131.60799999999998 33.228 130.464 31.93Q129.32 30.632 127.55999999999999 30.632Q126.37199999999999 30.632 125.44799999999998 31.204Q124.52399999999999 31.776000000000003 123.99599999999998 32.986000000000004Q123.46799999999999 34.196 123.46799999999999 36.176Q123.46799999999999 39.08 124.612 40.4Q125.75599999999999 41.72 127.55999999999999 41.72Z\" fill=\"#FFFFFF\"/><path d=\"M153.62399999999997 55.272Q152.30399999999997 55.272 151.59999999999997 54.568Q150.896 53.864 150.896 52.5V27.904Q150.896 26.540000000000003 151.59999999999997 25.836000000000002Q152.30399999999997 25.132 153.57999999999998 25.132Q154.89999999999998 25.132 155.60399999999998 25.836000000000002Q156.30799999999996 26.540000000000003 156.30799999999996 27.904V28.828Q157.05599999999998 27.376 158.55199999999996 26.408Q160.57599999999996 25.044 163.30399999999997 25.044Q166.11999999999998 25.044 168.25399999999996 26.408Q170.38799999999998 27.772000000000002 171.57599999999996 30.258000000000003Q172.76399999999998 32.744 172.76399999999998 36.22Q172.76399999999998 39.652 171.57599999999996 42.182Q170.38799999999998 44.712 168.27599999999998 46.076Q166.164 47.44 163.30399999999997 47.44Q160.61999999999998 47.44 158.59599999999998 46.076Q157.18799999999996 45.152 156.39599999999996 43.788V52.5Q156.39599999999996 53.864 155.66999999999996 54.568Q154.94399999999996 55.272 153.62399999999997 55.272ZM161.76399999999998 43.26Q163.39199999999997 43.26 164.62399999999997 42.468Q165.85599999999997 41.676 166.53799999999995 40.114000000000004Q167.21999999999997 38.552 167.21999999999997 36.22Q167.21999999999997 32.7 165.724 30.962000000000003Q164.22799999999998 29.224 161.76399999999998 29.224Q160.13599999999997 29.224 158.90399999999997 29.994Q157.67199999999997 30.764 156.98999999999995 32.326Q156.30799999999996 33.888 156.30799999999996 36.22Q156.30799999999996 39.696 157.80399999999997 41.477999999999994Q159.29999999999998 43.26 161.76399999999998 43.26Z M180.31199999999995 47.352Q178.94799999999998 47.352 178.22199999999998 46.626Q177.49599999999998 45.9 177.49599999999998 44.536V27.904Q177.49599999999998 26.540000000000003 178.2 25.836000000000002Q178.90399999999997 25.132 180.17999999999995 25.132Q181.45599999999996 25.132 182.15999999999997 25.836000000000002Q182.86399999999998 26.540000000000003 182.86399999999998 27.904V29.312Q183.56799999999996 27.64 184.84399999999997 26.672Q186.64799999999997 25.308 189.63999999999996 25.044Q190.56399999999996 24.956 191.11399999999998 25.506Q191.66399999999996 26.056 191.75199999999995 27.200000000000003Q191.83999999999997 28.3 191.24599999999998 28.982Q190.65199999999996 29.664 189.46399999999997 29.796L188.49599999999998 29.884Q185.81199999999995 30.148 184.44799999999998 31.534Q183.08399999999997 32.92 183.08399999999997 35.428V44.536Q183.08399999999997 45.9 182.37999999999997 46.626Q181.67599999999996 47.352 180.31199999999995 47.352Z M205.54799999999997 47.44Q201.896 47.44 199.25599999999997 46.076Q196.61599999999999 44.712 195.18599999999998 42.204Q193.75599999999997 39.696 193.75599999999997 36.264Q193.75599999999997 32.92 195.14199999999997 30.412Q196.52799999999996 27.904 198.96999999999997 26.474Q201.41199999999998 25.044 204.53599999999997 25.044Q206.82399999999998 25.044 208.64999999999998 25.792Q210.47599999999997 26.540000000000003 211.77399999999997 27.948Q213.07199999999997 29.356 213.75399999999996 31.358Q214.43599999999998 33.36 214.43599999999998 35.868Q214.43599999999998 36.66 213.88599999999997 37.078Q213.33599999999998 37.496 212.32399999999998 37.496H199.03599999999997Q199.29999999999998 40.048 200.664 41.456Q202.33599999999998 43.26 205.63599999999997 43.26Q206.77999999999997 43.26 208.20999999999998 42.974000000000004Q209.64 42.688 210.91599999999997 41.984Q211.83999999999997 41.456 212.54399999999998 41.522000000000006Q213.24799999999996 41.588 213.66599999999997 42.028000000000006Q214.08399999999997 42.468 214.17199999999997 43.106Q214.25999999999996 43.744 213.92999999999995 44.403999999999996Q213.59999999999997 45.064 212.80799999999996 45.548Q211.26799999999997 46.516 209.26599999999996 46.977999999999994Q207.26399999999998 47.44 205.54799999999997 47.44ZM199.03599999999997 34.328H209.85999999999999Q209.77199999999996 32.744 209.28799999999998 31.6Q208.67199999999997 30.236 207.54999999999995 29.51Q206.42799999999997 28.784000000000002 204.75599999999997 28.784000000000002Q202.908 28.784000000000002 201.60999999999999 29.642000000000003Q200.31199999999998 30.5 199.652 32.04Q199.16799999999998 33.052 199.03599999999997 34.328Z M228.93599999999998 47.44Q225.54799999999997 47.44 223.03999999999996 46.054Q220.53199999999998 44.668 219.16799999999998 42.116Q217.80399999999997 39.564 217.80399999999997 36.132000000000005Q217.80399999999997 33.536 218.57399999999996 31.490000000000002Q219.34399999999997 29.444000000000003 220.796 28.014000000000003Q222.248 26.584 224.31599999999997 25.814Q226.384 25.044 228.93599999999998 25.044Q230.38799999999998 25.044 232.082 25.44Q233.77599999999998 25.836000000000002 235.272 26.76Q235.97599999999997 27.200000000000003 236.19599999999997 27.816000000000003Q236.41599999999997 28.432000000000002 236.284 29.07Q236.152 29.708000000000002 235.73399999999998 30.17Q235.31599999999997 30.632 234.7 30.742Q234.08399999999997 30.852 233.33599999999998 30.456Q232.36799999999997 29.884 231.35599999999997 29.598Q230.34399999999997 29.312 229.42 29.312Q227.96799999999996 29.312 226.86799999999997 29.774Q225.76799999999997 30.236 224.998 31.094Q224.22799999999998 31.952 223.832 33.228Q223.43599999999998 34.504000000000005 223.43599999999998 36.176Q223.43599999999998 39.432 224.998 41.302Q226.55999999999997 43.172 229.42 43.172Q230.34399999999997 43.172 231.33399999999997 42.908Q232.32399999999998 42.644 233.33599999999998 42.072Q234.08399999999997 41.676 234.678 41.808Q235.272 41.94 235.66799999999998 42.402Q236.06399999999996 42.864 236.152 43.501999999999995Q236.23999999999998 44.14 235.998 44.756Q235.75599999999997 45.372 235.09599999999998 45.768Q233.64399999999998 46.648 232.01599999999996 47.044Q230.38799999999998 47.44 228.93599999999998 47.44Z M242.68799999999996 47.308Q241.36799999999997 47.308 240.664 46.516Q239.95999999999998 45.724 239.95999999999998 44.316V28.168000000000003Q239.95999999999998 26.716 240.664 25.946Q241.36799999999997 25.176000000000002 242.68799999999996 25.176000000000002Q244.00799999999995 25.176000000000002 244.73399999999998 25.946Q245.45999999999998 26.716 245.45999999999998 28.168000000000003V44.316Q245.45999999999998 45.724 244.75599999999997 46.516Q244.05199999999996 47.308 242.68799999999996 47.308Z M259.256 47.44Q257.364 47.44 255.25199999999995 47.044Q253.13999999999996 46.648 251.46799999999996 45.68Q250.76399999999995 45.24 250.47799999999995 44.646Q250.19199999999995 44.052 250.25799999999995 43.458Q250.32399999999996 42.864 250.69799999999995 42.424Q251.07199999999995 41.984 251.66599999999994 41.852000000000004Q252.25999999999996 41.72 252.96399999999994 42.072Q254.72399999999996 42.908 256.26399999999995 43.238Q257.804 43.568 259.29999999999995 43.568Q261.412 43.568 262.44599999999997 42.842Q263.47999999999996 42.116 263.47999999999996 40.928Q263.47999999999996 39.916 262.79799999999994 39.366Q262.11599999999993 38.816 260.75199999999995 38.552L256.352 37.716Q253.62399999999997 37.188 252.19399999999996 35.714Q250.76399999999995 34.24 250.76399999999995 31.908Q250.76399999999995 29.796 251.92999999999995 28.256Q253.09599999999995 26.716 255.16399999999996 25.880000000000003Q257.23199999999997 25.044 259.91599999999994 25.044Q261.852 25.044 263.54599999999994 25.462000000000003Q265.23999999999995 25.880000000000003 266.82399999999996 26.76Q267.4839999999999 27.112000000000002 267.72599999999994 27.684Q267.96799999999996 28.256 267.83599999999996 28.85Q267.70399999999995 29.444000000000003 267.308 29.906000000000002Q266.912 30.368000000000002 266.318 30.478Q265.72399999999993 30.588 264.97599999999994 30.236Q263.61199999999997 29.532 262.35799999999995 29.224Q261.1039999999999 28.916 259.96 28.916Q257.804 28.916 256.77 29.664Q255.73599999999996 30.412000000000003 255.73599999999996 31.644Q255.73599999999996 32.568 256.352 33.184Q256.96799999999996 33.8 258.24399999999997 34.02L262.64399999999995 34.856Q265.50399999999996 35.384 266.97799999999995 36.792Q268.45199999999994 38.2 268.45199999999994 40.576Q268.45199999999994 43.788 265.94399999999996 45.614Q263.436 47.44 259.256 47.44Z M280.13599999999997 47.44Q277.804 47.44 275.97799999999995 46.538Q274.15199999999993 45.636 273.11799999999994 44.096000000000004Q272.08399999999995 42.556 272.08399999999995 40.62Q272.08399999999995 38.244 273.3159999999999 36.858000000000004Q274.54799999999994 35.472 277.31999999999994 34.856Q280.0919999999999 34.24 284.756 34.24H286.29599999999994V33.316Q286.29599999999994 31.116 285.328 30.148Q284.35999999999996 29.18 282.07199999999995 29.18Q280.79599999999994 29.18 279.32199999999995 29.488Q277.84799999999996 29.796 276.21999999999997 30.544Q275.38399999999996 30.94 274.746 30.764000000000003Q274.10799999999995 30.588 273.756 30.038Q273.40399999999994 29.488 273.40399999999994 28.828000000000003Q273.40399999999994 28.168000000000003 273.756 27.53Q274.10799999999995 26.892 274.94399999999996 26.584Q276.96799999999996 25.748 278.83799999999997 25.396Q280.70799999999997 25.044 282.24799999999993 25.044Q285.41599999999994 25.044 287.46199999999993 26.012Q289.5079999999999 26.98 290.5199999999999 28.938000000000002Q291.5319999999999 30.896 291.5319999999999 33.976V44.536Q291.5319999999999 45.9 290.87199999999996 46.626Q290.21199999999993 47.352 288.9799999999999 47.352Q287.74799999999993 47.352 287.0659999999999 46.626Q286.38399999999996 45.9 286.38399999999996 44.536V43.612Q286.07599999999996 44.404 285.54799999999994 45.064Q284.62399999999997 46.208 283.26 46.824Q281.89599999999996 47.44 280.13599999999997 47.44ZM286.29599999999994 37.408H284.79999999999995Q282.07199999999995 37.408 280.44399999999996 37.672Q278.816 37.936 278.13399999999996 38.574Q277.45199999999994 39.212 277.45199999999994 40.356Q277.45199999999994 41.808 278.46399999999994 42.732Q279.47599999999994 43.656 281.28 43.656Q282.73199999999997 43.656 283.8539999999999 42.974000000000004Q284.97599999999994 42.292 285.63599999999997 41.104Q286.29599999999994 39.916 286.29599999999994 38.376000000000005Z\" fill=\"#FFFFFF\"/><circle cx=\"242.71\" cy=\"16.20\" r=\"3.74\" fill=\"#FFFFFF\"/></svg>";
+  const APP_ICON = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" width=\"64\" height=\"64\" role=\"img\" aria-label=\"Red Precisa \u00edcono de app\"><rect width=\"64\" height=\"64\" rx=\"15\" fill=\"#EF3340\"/><path d=\"M32.00 51.10 L20.79 34.81 A13.60 13.60 0 1 1 43.21 34.81 Z\" fill=\"#FFFFFF\"/><path d=\"M32.00 27.10 L35.60 20.86\" stroke=\"#EF3340\" stroke-width=\"4.16\" stroke-linecap=\"round\"/><circle cx=\"32.00\" cy=\"27.10\" r=\"3.36\" fill=\"#EF3340\"/><circle cx=\"32.00\" cy=\"17.10\" r=\"1.52\" fill=\"#EF3340\"/></svg>";
+  const WORDMARK = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 164 44\" width=\"164\" height=\"44\" role=\"img\" aria-label=\"red precisa\"><path d=\"M4.5760000000000005 34.288Q3.168 34.288 2.4160000000000004 33.552Q1.6640000000000001 32.816 1.6640000000000001 31.408V20.816Q1.6640000000000001 19.439999999999998 2.3840000000000003 18.704Q3.104 17.968 4.448 17.968Q5.792 17.968 6.496 18.704Q7.2 19.439999999999998 7.2 20.816V20.944Q7.648000000000001 19.823999999999998 8.544 19.088Q9.856 17.968 11.84 17.904Q12.768 17.872 13.232 18.368Q13.696 18.863999999999997 13.728 20.208Q13.728 21.36 13.248000000000001 22.032Q12.768 22.704 11.424 22.832L10.688 22.896Q8.992 23.055999999999997 8.224 23.84Q7.456 24.624000000000002 7.456 26.16V31.408Q7.456 32.816 6.720000000000001 33.552Q5.984 34.288 4.5760000000000005 34.288Z M23.528 34.352Q20.648 34.352 18.552 33.343999999999994Q16.456 32.336 15.336 30.479999999999997Q14.216000000000001 28.624 14.216000000000001 26.096Q14.216000000000001 23.664 15.288 21.824Q16.36 19.984 18.232 18.944000000000003Q20.104 17.904 22.504 17.904Q24.264000000000003 17.904 25.704 18.464Q27.144 19.024 28.168 20.096Q29.192 21.168 29.72 22.672Q30.248 24.176000000000002 30.248 26.032Q30.248 26.672 29.896 26.976Q29.544 27.28 28.776 27.28H19.656Q19.880000000000003 28.528 20.584 29.168Q21.576 30.16 23.688000000000002 30.16Q24.392000000000003 30.16 25.304000000000002 29.984Q26.216 29.808 27.048000000000002 29.488Q27.880000000000003 29.168 28.488 29.375999999999998Q29.096 29.584 29.432000000000002 30.08Q29.768 30.576 29.8 31.2Q29.832 31.823999999999998 29.512 32.416Q29.192 33.008 28.456000000000003 33.328Q27.336 33.84 26.072 34.096000000000004Q24.808 34.352 23.528 34.352ZM19.624000000000002 24.592H25.576Q25.512 23.695999999999998 25.256 23.088Q24.936 22.352 24.312 21.968Q23.688000000000002 21.584 22.759999999999998 21.584Q21.768 21.584 21.048000000000002 22.048000000000002Q20.328 22.512 19.944000000000003 23.408Q19.72 23.92 19.624000000000002 24.592Z M38.256 34.352Q36.24 34.352 34.688 33.36Q33.136 32.368 32.256 30.512Q31.376 28.656 31.376 26.128Q31.376 23.536 32.256 21.712Q33.136 19.887999999999998 34.688 18.896Q36.24 17.904 38.256 17.904Q40.016 17.904 41.424 18.735999999999997Q42.416 19.344 42.96 20.176000000000002V14.032Q42.96 12.623999999999999 43.696 11.888Q44.432 11.152000000000001 45.808 11.152000000000001Q47.152 11.152000000000001 47.904 11.888Q48.656000000000006 12.623999999999999 48.656000000000006 14.032V31.408Q48.656000000000006 32.816 47.93600000000001 33.552Q47.216 34.288 45.84 34.288Q44.496 34.288 43.760000000000005 33.552Q43.152 32.944 43.056 31.92Q42.544 32.848 41.52 33.456Q40.08 34.352 38.256 34.352ZM40.08 30.16Q40.944 30.16 41.616 29.728Q42.288 29.296 42.656 28.416Q43.024 27.536 43.024 26.128Q43.024 23.984 42.192 23.04Q41.36 22.096 40.08 22.096Q39.216 22.096 38.544 22.512Q37.872 22.927999999999997 37.488 23.808Q37.104 24.688000000000002 37.104 26.128Q37.104 28.240000000000002 37.936 29.200000000000003Q38.768 30.16 40.08 30.16Z\" fill=\"#FFFFFF\"/><path d=\"M58.872 40.016Q57.912 40.016 57.4 39.504Q56.888 38.992 56.888 38.0V20.112000000000002Q56.888 19.119999999999997 57.4 18.607999999999997Q57.912 18.096 58.84 18.096Q59.8 18.096 60.312 18.607999999999997Q60.824 19.119999999999997 60.824 20.112000000000002V20.784Q61.368 19.728 62.456 19.024Q63.928 18.032 65.912 18.032Q67.96000000000001 18.032 69.512 19.024Q71.064 20.016 71.928 21.823999999999998Q72.792 23.631999999999998 72.792 26.16Q72.792 28.656 71.928 30.496Q71.064 32.336 69.52799999999999 33.328Q67.992 34.32 65.912 34.32Q63.96 34.32 62.488 33.328Q61.464 32.656 60.888 31.664V38.0Q60.888 38.992 60.36 39.504Q59.832 40.016 58.872 40.016ZM64.792 31.28Q65.976 31.28 66.872 30.704Q67.768 30.128 68.26400000000001 28.992Q68.76 27.856 68.76 26.16Q68.76 23.6 67.672 22.336Q66.584 21.072 64.792 21.072Q63.608000000000004 21.072 62.712 21.631999999999998Q61.816 22.192 61.32 23.328Q60.824 24.464 60.824 26.16Q60.824 28.688 61.912 29.984Q63.0 31.28 64.792 31.28Z M78.336 34.256Q77.344 34.256 76.816 33.728Q76.288 33.2 76.288 32.208V20.112000000000002Q76.288 19.119999999999997 76.8 18.607999999999997Q77.312 18.096 78.24 18.096Q79.16799999999999 18.096 79.67999999999999 18.607999999999997Q80.192 19.119999999999997 80.192 20.112000000000002V21.136Q80.704 19.92 81.632 19.216Q82.944 18.224 85.12 18.032Q85.792 17.968 86.19200000000001 18.368000000000002Q86.592 18.768 86.656 19.6Q86.72 20.4 86.288 20.896Q85.856 21.392 84.992 21.488L84.288 21.552Q82.336 21.744 81.344 22.752Q80.352 23.759999999999998 80.352 25.584V32.208Q80.352 33.2 79.84 33.728Q79.328 34.256 78.336 34.256Z M96.744 34.32Q94.088 34.32 92.168 33.328Q90.248 32.336 89.208 30.512Q88.16799999999999 28.688 88.16799999999999 26.192Q88.16799999999999 23.759999999999998 89.17599999999999 21.936Q90.184 20.112000000000002 91.96000000000001 19.072000000000003Q93.736 18.032 96.008 18.032Q97.672 18.032 99.0 18.576Q100.328 19.119999999999997 101.27199999999999 20.144Q102.216 21.168 102.71199999999999 22.624Q103.208 24.08 103.208 25.904Q103.208 26.48 102.80799999999999 26.784Q102.408 27.088 101.672 27.088H92.008Q92.2 28.944 93.192 29.968Q94.408 31.28 96.80799999999999 31.28Q97.64 31.28 98.68 31.072000000000003Q99.72 30.864 100.648 30.352Q101.32 29.968 101.832 30.016Q102.344 30.064 102.648 30.384Q102.952 30.704 103.01599999999999 31.168Q103.08 31.632 102.84 32.112Q102.6 32.592 102.024 32.944Q100.904 33.648 99.44800000000001 33.984Q97.992 34.32 96.744 34.32ZM92.008 24.784H99.88Q99.816 23.631999999999998 99.464 22.799999999999997Q99.01599999999999 21.808 98.19999999999999 21.28Q97.384 20.752 96.168 20.752Q94.824 20.752 93.88 21.375999999999998Q92.93599999999999 22.0 92.456 23.119999999999997Q92.104 23.856 92.008 24.784Z M113.80799999999999 34.32Q111.344 34.32 109.52 33.312Q107.696 32.304 106.704 30.448Q105.71199999999999 28.592 105.71199999999999 26.096Q105.71199999999999 24.208 106.27199999999999 22.72Q106.832 21.232 107.88799999999999 20.192Q108.94399999999999 19.152 110.448 18.592Q111.952 18.032 113.80799999999999 18.032Q114.86399999999999 18.032 116.096 18.32Q117.328 18.608 118.416 19.28Q118.928 19.6 119.088 20.048000000000002Q119.24799999999999 20.496000000000002 119.15199999999999 20.96Q119.056 21.424 118.752 21.759999999999998Q118.448 22.096 118.0 22.176000000000002Q117.55199999999999 22.256 117.008 21.968Q116.304 21.552 115.568 21.344Q114.832 21.136 114.16 21.136Q113.104 21.136 112.304 21.472Q111.50399999999999 21.808 110.94399999999999 22.432Q110.384 23.055999999999997 110.096 23.983999999999998Q109.80799999999999 24.912 109.80799999999999 26.128Q109.80799999999999 28.496 110.94399999999999 29.856Q112.08 31.216 114.16 31.216Q114.832 31.216 115.55199999999999 31.024Q116.27199999999999 30.832 117.008 30.416Q117.55199999999999 30.128 117.984 30.224Q118.416 30.32 118.704 30.656Q118.99199999999999 30.992 119.05599999999998 31.456000000000003Q119.11999999999999 31.92 118.94399999999999 32.368Q118.768 32.816 118.288 33.104Q117.232 33.744 116.048 34.032Q114.86399999999999 34.32 113.80799999999999 34.32Z M123.864 34.224Q122.904 34.224 122.392 33.647999999999996Q121.88 33.072 121.88 32.048V20.304000000000002Q121.88 19.247999999999998 122.392 18.688Q122.904 18.128 123.864 18.128Q124.824 18.128 125.352 18.688Q125.88 19.247999999999998 125.88 20.304000000000002V32.048Q125.88 33.072 125.368 33.647999999999996Q124.856 34.224 123.864 34.224Z M135.968 34.32Q134.59199999999998 34.32 133.05599999999998 34.032Q131.52 33.744 130.304 33.04Q129.792 32.72 129.584 32.288Q129.376 31.856 129.424 31.424Q129.472 30.992 129.744 30.672Q130.016 30.352 130.44799999999998 30.256Q130.88 30.16 131.392 30.416Q132.672 31.024 133.792 31.264000000000003Q134.912 31.504 136.0 31.504Q137.536 31.504 138.288 30.976Q139.04 30.448 139.04 29.584Q139.04 28.848 138.54399999999998 28.448Q138.048 28.048000000000002 137.05599999999998 27.856L133.856 27.248Q131.87199999999999 26.864 130.832 25.792Q129.792 24.72 129.792 23.024Q129.792 21.488 130.64 20.368Q131.488 19.247999999999998 132.99200000000002 18.64Q134.496 18.032 136.448 18.032Q137.856 18.032 139.088 18.336Q140.32 18.64 141.472 19.28Q141.952 19.536 142.128 19.952Q142.304 20.368000000000002 142.208 20.8Q142.112 21.232 141.824 21.567999999999998Q141.536 21.904 141.10399999999998 21.984Q140.672 22.064 140.128 21.808Q139.136 21.296 138.224 21.072Q137.312 20.848 136.48 20.848Q134.912 20.848 134.16 21.392Q133.408 21.936 133.408 22.832Q133.408 23.503999999999998 133.856 23.951999999999998Q134.304 24.4 135.232 24.560000000000002L138.432 25.168Q140.512 25.552 141.584 26.576Q142.656 27.6 142.656 29.328Q142.656 31.664 140.832 32.992000000000004Q139.008 34.32 135.968 34.32Z M151.208 34.32Q149.512 34.32 148.184 33.664Q146.856 33.008 146.10399999999998 31.888Q145.352 30.768 145.352 29.36Q145.352 27.631999999999998 146.248 26.624Q147.144 25.616 149.16 25.168Q151.176 24.72 154.568 24.72H155.688V24.048000000000002Q155.688 22.448 154.98399999999998 21.744Q154.28 21.04 152.61599999999999 21.04Q151.688 21.04 150.61599999999999 21.264Q149.544 21.488 148.36 22.032Q147.752 22.32 147.288 22.192Q146.824 22.064 146.568 21.664Q146.312 21.264 146.312 20.784Q146.312 20.304000000000002 146.568 19.84Q146.824 19.375999999999998 147.432 19.152Q148.904 18.544 150.264 18.288Q151.624 18.032 152.744 18.032Q155.048 18.032 156.536 18.735999999999997Q158.024 19.439999999999998 158.76 20.863999999999997Q159.496 22.288 159.496 24.528V32.208Q159.496 33.2 159.01600000000002 33.728Q158.536 34.256 157.64 34.256Q156.744 34.256 156.248 33.728Q155.752 33.2 155.752 32.208V31.536Q155.528 32.112 155.144 32.592Q154.472 33.424 153.48000000000002 33.872Q152.488 34.32 151.208 34.32ZM155.688 27.024H154.6Q152.61599999999999 27.024 151.432 27.216Q150.248 27.408 149.752 27.872Q149.256 28.336 149.256 29.168Q149.256 30.224 149.99200000000002 30.896Q150.728 31.568 152.04 31.568Q153.096 31.568 153.912 31.072000000000003Q154.728 30.576 155.208 29.712Q155.688 28.848 155.688 27.728Z\" fill=\"#FFFFFF\"/><circle cx=\"123.88\" cy=\"11.60\" r=\"2.72\" fill=\"#FFFFFF\"/></svg>";
+  const ISO_NEG = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" width=\"64\" height=\"64\" role=\"img\" aria-label=\"Red Precisa isotipo\"><path d=\"M32.00 57.00 L17.99 36.63 A17.00 17.00 0 1 1 46.01 36.63 Z\" fill=\"#FFFFFF\"/><path d=\"M32.00 27.00 L36.50 19.21\" stroke=\"#EF3340\" stroke-width=\"5.20\" stroke-linecap=\"round\"/><circle cx=\"32.00\" cy=\"27.00\" r=\"4.20\" fill=\"#EF3340\"/><circle cx=\"32.00\" cy=\"14.50\" r=\"1.90\" fill=\"#EF3340\"/></svg>";
+  const SPLASH_ICON = APP_ICON.replace(/#EF3340/g, "__X").replace(/#FFFFFF/g, "#EF3340").replace(/__X/g, "#FFFFFF");
+  // Colores oficiales de las líneas de Metro de Santiago (Wikidata, sRGB)
+  const METRO = { L1: "#E90012", L2: "#FFAD00", L3: "#672612", L4: "#242A82", L4A: "#0278C0", L5: "#00A965", L6: "#943C93" };
+  const line = (code, extra) => `<span class="svc metro ${code === "L2" ? "l2" : ""}" style="background:${METRO[code]};${extra || ""}">${code}</span>`;
+  let NOW = 7 * 60 + 37, TODAY = "lun";
+  const DAYS = [["lun","Lunes"],["mar","Martes"],["mie","Miércoles"],["jue","Jueves"],["vie","Viernes"],["sab","Sábado"],["dom","Domingo"]];
+  const DAYKEYS = ["dom","lun","mar","mie","jue","vie","sab"];
+  const DAYNAME = Object.fromEntries(DAYS);
+  const DEMO_EMAIL = "camila@demo.cl";
+  const isDemo = () => !!(AUTH.user && AUTH.user.email === DEMO_EMAIL);
+  function tick() { if (isDemo()) { NOW = 7 * 60 + 37; TODAY = "lun"; } else { const d = new Date(); NOW = d.getHours() * 60 + d.getMinutes(); TODAY = DAYKEYS[d.getDay()]; } }
+  const TRAVEL = { justo: 36, seguro: 41, prueba: 47 };
+  const MOFF = { justo: 4, seguro: 9, prueba: 15 };
+  const base = t => (t && t.dur ? Number(t.dur) : 32);
+  const ODDS = { justo: "7 de cada 10", seguro: "9 de cada 10", prueba: "97 de cada 100" };
+  const MLABEL = { justo: "Llegar justo", seguro: "Llegar seguro", prueba: "Tengo prueba" };
+  const EXTRA = { normal: 0, irregular: 6, sindatos: 4 };
+
+  const STOPS = {
+    PI1234: { name: "Pajaritos / 5 de Abril", dist: 120, svcs: ["401", "109", "I09"] },
+    PI1290: { name: "Pajaritos / Av. Sur", dist: 310, svcs: ["401", "I12"] },
+    PI0877: { name: "5 de Abril / Las Rosas", dist: 450, svcs: ["109", "I09"] }
+  };
+  const SVC = {
+    "401": { dest: "Estación Central", plate: "RXTB-12" },
+    "109": { dest: "Alameda / Matucana", plate: "PLKJ-48" },
+    "I09": { dest: "Metro Las Rejas", plate: "TCSW-33" },
+    "I12": { dest: "Plaza de Maipú", plate: "WBHD-07" }
+  };
+  function arrivals(svc, stop) {
+    const base = { "401": [4, 9], "109": [11, 14], "I09": [6, 16], "I12": [8, 12] }[svc];
+    const shift = stop === "PI1290" ? 3 : stop === "PI0877" ? 5 : 0;
+    let r = { lo: base[0] + shift, hi: base[1] + shift, fresh: svc === "I09" ? 140 : 20, crowd: svc === "401" ? "media" : "baja", tag: null, next: [base[0] + 14 + shift, base[1] + 16 + shift] };
+    if (S.scenario === "irregular" && svc === "401") { r = { ...r, lo: 3 + shift, hi: 4 + shift, crowd: "lleno", tag: "2 buses juntos", next: [22 + shift, 26 + shift] }; }
+    if (S.scenario === "sindatos" && svc === "401") { r = { ...r, lo: 2 + shift, hi: 14 + shift, fresh: 360, tag: "Horario programado" }; }
+    if (svc === "I09" && !r.tag) r.tag = "Señal débil";
+    return r;
+  }
+  const conf = r => r.fresh > 120 ? ["pill", "Confianza baja"] : (r.hi - r.lo > 6 ? ["pill warn", "Confianza media"] : ["pill good", "Confianza alta"]);
+  const freshTxt = s => s < 60 ? `GPS hace ${s} s` : `GPS hace ${Math.round(s / 60)} min`;
+
+  function initial() {
+    return {
+      tab: "inicio", stack: [], view: "hoy", margin: "seguro", scenario: "normal",
+      toast: null, notifShown: false, reported: {}, following: null, alerts5: {},
+      points: 1240, tne: 3120, qr: 8400, amount: 5000,
+      settings: { onlyChange: true, early: true, rutina: true, share: false, demanda: true },
+      suggestion: true, splash: false,
+      trips: [
+        { id: 1, day: "lun", dest: "Universidad", note: "Taller de Diseño", arrive: "08:30", svc: "401", stop: "PI1234" },
+        { id: 2, day: "lun", dest: "Casa (Maipú)", note: "Vuelta", arrive: "19:00", svc: "401", stop: "PI1234" },
+        { id: 3, day: "mar", dest: "Universidad", note: "Ergonomía", arrive: "10:15", svc: "401", stop: "PI1234" },
+        { id: 4, day: "mie", dest: "Universidad", note: "Certamen Materiales", arrive: "08:30", svc: "401", stop: "PI1234" },
+        { id: 5, day: "jue", dest: "Universidad", note: "Taller de Diseño", arrive: "14:00", svc: "109", stop: "PI1234" },
+        { id: 6, day: "vie", dest: "Universidad", note: "Ayudantía", arrive: "11:30", svc: "401", stop: "PI1234" }
+      ],
+      exceptions: { mie: "prueba", vie: "novoy" },
+      history: [
+        { t: "Viaje fuera de punta", s: "Viernes 7:05", p: 10 },
+        { t: "Semana de rutina cumplida", s: "Semana 5", p: 30 },
+        { t: "Respondiste «¿Pasó tu bus?»", s: "Jueves 7:52", p: 5 }
+      ],
+      moves: [
+        { t: "Viaje bus (TNE)", s: "Viernes 18:52", a: -260 },
+        { t: "Viaje bus (TNE)", s: "Viernes 7:05", a: -260 },
+        { t: "Carga TNE en línea", s: "Jueves 21:10", a: 3000 }
+      ]
+    };
+  }
+  let S = initial();
+  const phone = document.getElementById("phone");
+  const toMin = h => { const [a, b] = h.split(":").map(Number); return a * 60 + b; };
+  const fmt = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0"); };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const clp = n => "$" + Math.abs(n).toLocaleString("es-CL");
+
+  const marginFor = d => S.exceptions[d] === "prueba" ? "prueba" : (d === TODAY ? S.margin : "seguro");
+  const dep = (t, m) => toMin(t.arrive) - base(t) - MOFF[m] - (t.day === TODAY ? EXTRA[S.scenario] : 0);
+  const nextTrip = () => S.trips.filter(t => t.day === TODAY && S.exceptions[t.day] !== "novoy").sort((a, b) => toMin(a.arrive) - toMin(b.arrive)).find(t => dep(t, marginFor(t.day)) >= NOW - 5);
+  function upcoming() {
+    const t = nextTrip(); if (t) return { t, today: true };
+    const i0 = DAYKEYS.indexOf(TODAY);
+    for (let k = 1; k <= 7; k++) { const dk = DAYKEYS[(i0 + k) % 7]; if (S.exceptions[dk] === "novoy") continue; const list = S.trips.filter(x => x.day === dk).sort((a, b) => toMin(a.arrive) - toMin(b.arrive)); if (list.length) return { t: list[0], today: false, tomorrow: k === 1 }; }
+    return null;
+  }
+
+  const I = {
+    inicio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>',
+    planifica: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="5.5" r="2.3"/><circle cx="18" cy="18.5" r="2.3"/><path d="M8.3 5.5H15a3.5 3.5 0 0 1 0 7H9a3.5 3.5 0 0 0 0 7h6.7"/></svg>',
+    rutina: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2.5h6"/></svg>',
+    billetera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/></svg>',
+    mas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+    bus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 21v-3M16 21v-3"/><circle cx="8.5" cy="14.5" r=".8"/><circle cx="15.5" cy="14.5" r=".8"/></svg>',
+    qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M20 20h-3"/></svg>',
+    alerta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9.5 17H2.5z"/><path d="M12 10v4M12 17.5v.01"/></svg>',
+    share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>'
+  };
+
+  /* ---------- Bloques compartidos ---------- */
+  function statusAlert(svc) {
+    svc = svc || "401";
+    if (S.scenario === "irregular") return `<div class="alert warn" role="status"><span class="dot"></span><span><b>El ${svc} viene irregular:</b> dos buses juntos y luego un hueco de unos 20 min.</span></div>`;
+    if (S.scenario === "sindatos") return `<div class="alert grey" role="status"><span class="dot"></span><span><b>Sin señal GPS del ${svc} hace 6 min.</b> Mostramos el horario programado con más margen.</span></div>`;
+    return `<div class="alert good" role="status"><span class="dot"></span><span><b>Servicio normal en tu zona.</b> Datos GPS actualizados hace 20 s.</span></div>`;
+  }
+  function svcRow(svc, stop) {
+    const r = arrivals(svc, stop), c = conf(r);
+    return `<button class="li" data-act="go" data-page="recorrido" data-svc="${svc}" data-stop="${stop}">
+      <span class="svc">${svc}</span>
+      <span class="grow"><span class="t">${esc(SVC[svc].dest)}</span><br><span class="row" style="gap:6px;margin-top:3px"><span class="${c[0]}">${c[1]}</span>${r.tag ? `<span class="pill warn">${r.tag}</span>` : ""}${r.crowd === "lleno" ? '<span class="pill red">Lleno</span>' : ""}</span></span>
+      <span class="eta">${r.lo}–${r.hi} min<small>${freshTxt(r.fresh)}</small></span></button>`;
+  }
+  function mapSVG() {
+    const busX = S.scenario === "irregular" ? [168, 182] : [150, 250];
+    return `<div class="map" aria-label="Mapa de paraderos cercanos"><svg viewBox="0 0 360 190" role="img" aria-label="Mapa: tu ubicación, tres paraderos y buses acercándose">
+      <rect width="360" height="190" fill="#eef1ea"/>
+      <rect x="230" y="120" width="90" height="56" rx="8" fill="#d9ead0"/>
+      <path d="M0 64 H360" stroke="#fff" stroke-width="16"/><path d="M0 64 H360" stroke="#f3d27a" stroke-width="3"/>
+      <path d="M120 0 V190" stroke="#fff" stroke-width="12"/><path d="M0 140 H360" stroke="#fff" stroke-width="10"/><path d="M260 0 V190" stroke="#fff" stroke-width="10"/>
+      <text x="8" y="56" font-size="10" font-weight="800" fill="#7a7f86">Av. Pajaritos</text>
+      <text x="126" y="182" font-size="10" font-weight="800" fill="#7a7f86">5 de Abril</text>
+      <path d="M0 64 H360" stroke="${"#ef3340"}" stroke-width="3" stroke-dasharray="2 0" opacity=".35"/>
+      ${[["PI1234",132,52],["PI1290",246,52],["PI0877",132,128]].map(([id,x,y]) => `<g><rect x="${x-9}" y="${y-9}" width="18" height="18" rx="5" fill="#c81f2d"/><text x="${x}" y="${y+4}" font-size="10" font-weight="900" fill="#fff" text-anchor="middle">P</text></g>`).join("")}
+      ${busX.map(x => `<g><rect x="${x-14}" y="56" width="28" height="16" rx="5" fill="#1d1d1f"/><text x="${x}" y="68" font-size="9" font-weight="900" fill="#fff" text-anchor="middle">401</text></g>`).join("")}
+      <circle cx="108" cy="92" r="14" fill="#ef3340" opacity=".18"/><circle cx="108" cy="92" r="6" fill="#ef3340" stroke="#fff" stroke-width="2.5"/>
+    </svg></div>`;
+  }
+  function rangeBar(depMin, target, extra, b) {
+    b = b || 32; const p50 = depMin + b, p10 = p50 - 4, p90 = depMin + b + 9 + extra;
+    const lo = p10 - 6, hi = Math.max(target, p90) + 6, span = hi - lo, pos = v => ((v - lo) / span * 100).toFixed(1) + "%";
+    return `<div class="range" aria-label="Rango de llegada"><div class="track"></div>
+      <div class="band" style="left:${pos(p10)};width:calc(${pos(p90)} - ${pos(p10)})"></div><div class="p50" style="left:${pos(p50)}"></div>
+      <div class="tg" style="left:${pos(target)}"></div><span class="lab tgl" style="left:${pos(target)}">Clase ${fmt(target)}</span>
+      <span class="lab" style="left:${pos(p10)}">${fmt(p10)}</span>${Math.abs(p90 - target) > 2 ? `<span class="lab" style="left:${pos(p90)}">${fmt(p90)}</span>` : ""}</div>
+      <span class="muted">La banda cubre 8 de cada 10 llegadas; la marca es el caso típico (${fmt(p50)}).</span>`;
+  }
+
+  /* ---------- Pestañas ---------- */
+  function tabInicio() {
+    const u = upcoming(), t = u && u.t;
+    const dd = t ? dep(t, marginFor(t.day)) : 0;
+    const cnt = !u ? "" : u.today ? (dd - NOW > 0 ? "en " + (dd - NOW) + " min" : "sal ahora") : (u.tomorrow ? "mañana" : "el " + DAYNAME[t.day].toLowerCase());
+    return `${statusAlert()}
+      ${t ? `<button class="card hero" style="text-align:left;border-style:solid" data-act="tab" data-v="rutina"><span class="row between"><span class="muted" style="font-weight:800">MI RUTINA · ${esc(t.dest)} ${fmt(toMin(t.arrive))}</span><span class="pill red">Nuevo</span></span><span class="leave"><span style="font-weight:800">Sal a las</span><span class="big" style="font-size:40px">${fmt(dd)}</span><span class="count">${cnt}</span></span></button>`
+        : (AUTH.user ? `<button class="card hero" style="text-align:left;border-style:solid" data-act="go" data-page="nuevo"><span class="muted" style="font-weight:800">MI RUTINA</span><span style="font-weight:900;font-size:18px">¿A qué hora sales mañana?</span><span>Guarda tu primer viaje y te decimos a qué hora salir para llegar a tiempo.</span><span class="btn primary block">+ Agregar mi primer viaje</span></button>` : "")}
+      <div class="quick">
+        <button data-act="tab" data-v="planifica">${I.planifica}Planifica</button>
+        <button data-act="go" data-page="qr">${I.qr}Pagar QR</button>
+        <button data-act="go" data-page="alertas">${I.alerta}Alertas</button>
+        <button data-act="go" data-page="compartir">${I.share}Compartir</button>
+      </div>
+      ${mapSVG()}
+      <section class="card"><h2 class="h">Paraderos cercanos <span class="muted">a pie</span></h2><div class="list">
+        ${Object.entries(STOPS).map(([id, s]) => `<button class="li" data-act="go" data-page="paradero" data-stop="${id}"><span class="svc" style="background:var(--ink)">P</span><span class="grow"><span class="t">${esc(s.name)}</span><br><span class="muted">${id} · ${s.dist} m · ${s.svcs.join(", ")}</span></span><span class="eta">${arrivals(s.svcs[0], id).lo}–${arrivals(s.svcs[0], id).hi} min<small>${s.svcs[0]}</small></span></button>`).join("")}
+      </div></section>
+      <section class="card flat"><h2 class="h">Alertas de tu zona <button class="link" data-act="go" data-page="alertas">Ver todas</button></h2>
+        <div class="row" style="gap:6px">${Object.keys(METRO).map(k => line(k, "font-size:12px;min-width:38px")).join("")}<span class="muted">Metro normal · L1 con un acceso cerrado</span></div><div class="alert warn"><span class="dot"></span><span><b>Desvío del 109</b> por obras en Alameda con Las Rejas hasta el 30 de noviembre. No se detiene en PI0877.</span></div></section>`;
+  }
+
+  function tabPlanifica() {
+    const opts = [
+      { id: "a", title: "Bus 401 directo", legs: [["walk", "4 min"], ["401", "22 min"], ["walk", "3 min"]], lo: 32, hi: 41, odds: "9 de 10", note: "Menos transbordos" },
+      { id: "b", title: "Bus 109 + caminata", legs: [["walk", "4 min"], ["109", "24 min"], ["walk", "8 min"]], lo: 35, hi: 44, odds: "8 de 10", note: "Desvío activo en el 109" },
+      { id: "c", title: "Bus I09 + Metro Línea 1", legs: [["walk", "6 min"], ["I09", "14 min"], ["L1", "8 min"], ["walk", "5 min"]], lo: 38, hi: 42, odds: "9 de 10", note: "Combina en Las Rejas. Rango más estrecho: el Metro no depende del tráfico" }
+    ];
+    const extra = EXTRA[S.scenario];
+    return `<section class="card"><div class="field"><span>Desde</span><input id="p-from" value="Mi ubicación · Maipú"></div><div class="field"><span>Hasta</span><input id="p-to" value="Universidad, Estación Central"></div>
+      <div class="seg" role="group" aria-label="Cuándo"><button aria-pressed="false">Salir ahora</button><button aria-pressed="true">Llegar a las 8:30</button></div></section>
+      ${statusAlert()}
+      <section class="card"><h2 class="h">Opciones <span class="muted">ordenadas por confiabilidad</span></h2><div class="list">
+      ${opts.map(o => { const lo = o.lo + (o.id === "a" ? extra : 0), hi = o.hi + (o.id === "a" ? extra : 0), leave = 8 * 60 + 30 - hi; return `<button class="li" data-act="go" data-page="opcion" data-opt="${o.id}" style="flex-direction:column;align-items:stretch;gap:6px">
+        <span class="row between"><span class="t">${o.title}</span><span class="eta">${lo}–${hi} min</span></span>
+        <span class="row" style="gap:4px">${o.legs.map(l => l[0] === "walk" ? `<span class="pill">a pie ${l[1]}</span>` : (METRO[l[0]] ? line(l[0], "font-size:12px;min-width:0") : `<span class="svc" style="font-size:12px;min-width:0">${l[0]}</span>`) + `<span class="muted">${l[1]}</span>`).join('<span class="muted">›</span>')}</span>
+        <span class="row between"><span class="muted">Sal a las <b style="color:var(--ink)">${fmt(leave)}</b> · llegas a tiempo ${o.odds}</span></span>
+        <span class="muted">${o.note}</span></button>`; }).join("")}
+      </div></section>`;
+  }
+
+  function tabRutina() {
+    if (S.view === "semana") return rutinaSemana();
+    if (!S.trips.length) return `<section class="card lock">${I.rutina}<h2 class="h" style="justify-content:center">Arma tu rutina, ${esc(firstName())}</h2><span class="muted">${S.settings.rutina ? "Cuando valides tus primeros viajes te sugeriremos horarios. Mientras, agrega tu primer viaje." : "Agrega los viajes que haces cada semana y te diremos a qué hora salir."}</span><button class="btn primary block" data-act="go" data-page="nuevo">+ Agregar primer viaje</button></section>`;
+    const u = upcoming(), t = u && u.t;
+    let h = statusAlert(t ? t.svc : "401");
+    if (t) {
+      const m0 = marginFor(t.day), d = dep(t, m0), left = d - NOW, sd = S.scenario === "sindatos" && u.today;
+      h += `<section class="card hero" aria-label="Próximo viaje">
+        <span class="muted" style="font-weight:800">PRÓXIMO VIAJE · ${u.today ? "HOY" : (u.tomorrow ? "MAÑANA" : DAYNAME[t.day].toUpperCase())}</span>
+        <div><div style="font-weight:900;font-size:18px">${esc(t.dest)}</div><div class="muted">${esc(t.note)} · empieza a las ${fmt(toMin(t.arrive))}</div></div>
+        <div class="leave"><span style="font-weight:800">Sal a las</span><span class="big">${fmt(d)}</span></div>
+        <div class="count">${!u.today ? (u.tomorrow ? "mañana" : "el " + DAYNAME[t.day].toLowerCase()) : left > 0 ? "en " + left + " min" : "sal ahora"}</div>
+        <div>${sd ? "Estimación con horario programado: <b>confianza baja</b>" : `Llegas a tiempo <b>${ODDS[m0]} veces</b> con esta salida`}</div>
+        <div class="seg" role="group" aria-label="Margen">${["justo","seguro","prueba"].map(m => `<button data-act="margin" data-v="${m}" aria-pressed="${S.margin === m}">${MLABEL[m]}</button>`).join("")}</div>
+        <button class="li" style="border:1px solid var(--line);border-radius:12px;padding:10px" data-act="go" data-page="recorrido" data-svc="${t.svc}" data-stop="${t.stop}"><span class="svc">${t.svc}</span><span class="grow">Paradero ${esc(STOPS[t.stop].name)}<br><span class="muted">toma el bus entre ${fmt(d + 4)} y ${fmt(d + 9)}</span></span><span class="link">Ver ›</span></button>
+        <button class="btn block" data-act="go" data-page="viaje" data-id="${t.id}">Ver detalle y rango de llegada</button>
+      </section>`;
+    }
+    if (S.suggestion && isDemo()) h += `<section class="card"><span class="muted" style="font-weight:800">RUTINA DETECTADA</span><span>Los jueves validas tu TNE cerca de las 18:40 en Alameda, rumbo a Maipú. ¿Agregamos esa vuelta a tu semana?</span><div class="row"><button class="btn primary" data-act="sugg" data-v="yes">Agregar vuelta</button><button class="btn quiet" data-act="sugg" data-v="no">Ahora no</button></div></section>`;
+    const rest = S.trips.filter(x => x.day === TODAY && (!t || x.id !== t.id) && dep(x, "seguro") >= NOW - 5);
+    if (rest.length) h += `<section class="card"><h2 class="h">Más tarde hoy</h2><div class="list">${rest.map(x => `<button class="li" data-act="go" data-page="viaje" data-id="${x.id}"><span class="grow"><span class="t">${esc(x.dest)}</span><br><span class="muted">${esc(x.note)} · llegar ${fmt(toMin(x.arrive))}</span></span><span class="eta">Sal ${fmt(dep(x, "seguro"))}</span></button>`).join("")}</div></section>`;
+    h += `<button class="btn primary block" data-act="go" data-page="nuevo">+ Agregar otro viaje</button><button class="btn quiet block" data-act="go" data-page="avisos">Configurar avisos</button>`;
+    return h;
+  }
+  function rutinaSemana() {
+    let h = `<div class="row between"><span class="muted">Toca la etiqueta de un día para marcar prueba o que no vas.</span><button class="btn primary" data-act="go" data-page="nuevo">+ Viaje</button></div>`;
+    DAYS.forEach(([k, name]) => {
+      if ((k === "sab" || k === "dom") && !S.trips.some(t => t.day === k)) return;
+      const ex = S.exceptions[k];
+      const trips = S.trips.filter(t => t.day === k).sort((a, b) => toMin(a.arrive) - toMin(b.arrive));
+      const chip = ex === "prueba" ? `<button class="pill red" style="border:0" data-act="ex" data-d="${k}">Prueba · más margen</button>` : ex === "novoy" ? `<button class="pill" style="border:0;text-decoration:line-through" data-act="ex" data-d="${k}">No voy</button>` : `<button class="pill" style="border:0" data-act="ex" data-d="${k}">Normal</button>`;
+      h += `<section class="card" style="${ex === "novoy" ? "opacity:.6" : ""}"><h2 class="h">${name}${k === TODAY ? ' <span class="pill red">Hoy</span>' : ""}</h2><div class="row">${chip}</div><div class="list">${trips.length ? trips.map(t => `<div class="li"><span class="svc">${t.svc}</span><span class="grow"><span class="t">${esc(t.dest)}</span><br><span class="muted">${esc(t.note)} · llegar ${fmt(toMin(t.arrive))}</span></span><span class="eta">${ex === "novoy" ? "—" : "Sal " + fmt(dep(t, marginFor(k)))}</span><button class="link" data-act="deltrip" data-id="${t.id}" aria-label="Borrar viaje" style="margin-left:8px">✕</button></div>`).join("") : '<div class="li muted">Sin viajes</div>'}</div></section>`;
+    });
+    return h;
+  }
+
+  function tabBilletera() {
+    const cap = 2000, pct = Math.min(100, Math.round(S.points / cap * 100));
+    return `<div class="wallet tne"><span style="font-weight:800">TNE Educación Superior</span><span class="amt">${clp(S.tne)}</span><span style="font-size:13px;font-weight:700">Tarifa estudiante $260 · alcanza para ${Math.floor(S.tne / 260)} viajes</span><div class="row"><button class="btn" style="border-color:#fff;color:#fff;background:transparent" data-act="go" data-page="recarga" data-card="tne">Cargar</button></div></div>
+      <div class="wallet qr"><span style="font-weight:800">bip!QR</span><span class="amt">${clp(S.qr)}</span><span style="font-size:13px;font-weight:700">Dale QR: viajes liberados al llegar a $41.000 en el mes</span><div class="row"><button class="btn" style="border-color:#fff;color:#fff;background:transparent" data-act="go" data-page="qr">Pagar con QR</button><button class="btn" style="border-color:#fff;color:#fff;background:transparent" data-act="go" data-page="recarga" data-card="qr">Cargar</button></div></div>
+      <section class="card hero"><span class="row between"><span class="muted" style="font-weight:800">RED CAMPUS${uniShort() ? " · " + uniShort() : ""}</span>${isDemo() ? '<span class="pill good">Racha 6 semanas</span>' : '<span class="pill">Nuevo</span>'}</span>
+        <span class="leave"><span class="points">${S.points.toLocaleString("es-CL")}</span><span style="font-weight:800">puntos</span></span>
+        <span>Equivalen a <b>${Math.floor(S.points / 100)} viajes TNE</b>. No vencen este semestre.</span>
+        <div class="bar" role="progressbar" aria-valuenow="${S.points}" aria-valuemin="0" aria-valuemax="${cap}"><span style="width:${pct}%"></span></div>
+        <span class="muted">${S.points.toLocaleString("es-CL")} de 2.000 puntos posibles este semestre</span>
+        <button class="btn primary block" data-act="go" data-page="campus">Ganar y canjear puntos</button></section>
+      <section class="card"><h2 class="h">Movimientos</h2><div class="list">${S.moves.map(m => `<div class="li"><span class="grow"><span class="t">${esc(m.t)}</span><br><span class="muted">${esc(m.s)}</span></span><span class="eta" style="color:${m.a > 0 ? "var(--good)" : "var(--ink)"}">${m.a > 0 ? "+" : "−"}${clp(m.a)}</span></div>`).join("")}</div></section>`;
+  }
+
+  function profileCard() {
+    if (!AUTH.user) return `<section class="card"><span class="t" style="font-weight:900">No has iniciado sesión</span><span class="muted">Guarda tu rutina, tus saldos y tus puntos.</span><div class="row"><button class="btn primary" data-act="auth" data-v="signup1">Crear cuenta</button><button class="btn quiet" data-act="auth" data-v="login">Iniciar sesión</button></div></section>`;
+    const u = AUTH.user;
+    return `<section class="card"><div class="profile"><span class="avatar">${initials()}</span><span class="grow" style="flex:1;min-width:0"><b style="font-size:17px">${esc(u.name)}</b><br><span class="muted">${esc(u.email)}</span><br>${u.student ? `<span class="pill red">${esc(u.uni)} · Red Campus</span>` : `<span class="pill">Cuenta general</span>`}</span></div>
+      <button class="btn quiet block" data-act="logout">Cerrar sesión</button></section>`;
+  }
+  function tabMas() {
+    const items = [["alertas", I.alerta, "Alertas y desvíos", "Cambios en recorridos y estaciones"], ["compartir", I.share, "Compartir mi viaje", "Bus, patente y llegada estimada en un enlace"], ["comunidad", I.bus, "Reportes de la comunidad", "Lo que informan otros pasajeros"], ["avisos", I.rutina, "Avisos de Mi Rutina", "Cuándo y cómo te avisamos"], ["privacidad", I.billetera, "Privacidad y datos", "Rutina detectada, ubicación y demanda"], ["campus", I.billetera, "Red Campus", "Puntos, canjes y actividad"]];
+    return profileCard() + `<section class="card"><div class="list">${items.map(([p, ic, t, s]) => `<button class="li" data-act="go" data-page="${p}"><span style="color:var(--red-strong);width:24px;height:24px;display:inline-flex">${ic}</span><span class="grow"><span class="t">${t}</span><br><span class="muted">${s}</span></span><span class="link">›</span></button>`).join("")}</div></section>
+      <section class="card"><span class="t" style="font-weight:900">Modo presentación</span><span class="muted">Simula el estado del bus para ver cómo reacciona tu hora de salida y el aviso.</span>
+        <div class="seg" role="group" aria-label="Estado del bus">${[["normal","Normal"],["irregular","Bus irregular"],["sindatos","Sin GPS"]].map(([k, n]) => `<button data-act="scen" data-v="${k}" aria-pressed="${S.scenario === k}">${n}</button>`).join("")}</div></section>
+      <section class="card flat"><span class="t" style="font-weight:900">Sobre este prototipo</span><span class="muted">Red Precisa es una propuesta académica. Tu cuenta y tu rutina se guardan solo en este teléfono y no se envían a ningún servidor. La hora de salida se calcula con tu horario real; los datos de buses, patentes y saldos son simulados y no hay cobros reales.</span></section>`;
+  }
+
+  /* ---------- Páginas apiladas ---------- */
+  const PAGES = {
+    paradero(p) {
+      const s = STOPS[p.stop];
+      return { title: s.name, body: `${statusAlert()}<section class="card"><span class="muted">${p.stop} · a ${s.dist} m · ${Math.round(s.dist / 80)} min a pie</span><div class="list">${s.svcs.map(v => svcRow(v, p.stop)).join("")}</div></section>
+        <section class="card flat"><span class="t" style="font-weight:900">Cómo leer los tiempos</span><span class="muted">Mostramos un rango, no un minuto exacto: el bus llega dentro de ese rango 8 de cada 10 veces. Si el GPS no se actualiza, lo decimos y bajamos la confianza.</span></section>` };
+    },
+    recorrido(p) {
+      const r = arrivals(p.svc, p.stop), info = SVC[p.svc], c = conf(r);
+      const rep = S.reported[p.svc + p.stop];
+      const stopsLine = [["Plaza de Maipú", false, ""], ["Pajaritos / Av. Sur", false, S.scenario === "irregular" ? "2 buses" : "bus"], ["Pajaritos / 5 de Abril", true, ""], ["Pajaritos / Las Rejas", false, ""], ["Alameda / Ecuador", false, ""], ["Estación Central", false, ""]];
+      return { title: `${p.svc} · ${info.dest}`, body: `<section class="card hero"><span class="row between"><span class="svc">${p.svc}</span><span class="${c[0]}">${c[1]}</span></span>
+        <span class="leave"><span class="big" style="font-size:44px">${r.lo}–${r.hi}</span><span style="font-weight:800">min a tu paradero</span></span>
+        <span class="muted">${freshTxt(r.fresh)} · ocupación ${r.crowd} · patente ${info.plate}${r.tag ? " · " + r.tag : ""}</span>
+        <span class="muted">Siguiente bus: ${r.next[0]}–${r.next[1]} min</span>
+        <div class="row"><button class="btn ${S.alerts5[p.svc] ? "primary" : ""}" data-act="alert5" data-svc="${p.svc}">${S.alerts5[p.svc] ? "Te avisaremos ✓" : "Avísame a 5 min"}</button><button class="btn quiet" data-act="follow" data-svc="${p.svc}" data-stop="${p.stop}">Voy en este bus</button></div></section>
+        <section class="card"><h2 class="h">Recorrido</h2><div class="routeline">${stopsLine.map(([n, me, b]) => `<div class="stopdot ${me ? "me" : ""}"><span style="font-weight:${me ? 900 : 600}">${n}${me ? " · tu paradero" : ""}</span>${b ? `<span class="busmark">${b}</span>` : ""}</div>`).join("")}</div></section>
+        <section class="card" style="background:var(--grey-soft);box-shadow:none"><span class="t" style="font-weight:900">¿Pasó el ${p.svc}? · +5 puntos</span>
+        ${rep ? `<span>Gracias. Tu reporte «${rep}» ya corrige la predicción para quienes esperan aquí.</span>` : `<span class="muted">Responde si estás en ${esc(STOPS[p.stop].name)}.</span><div class="row"><button class="btn" data-act="report" data-k="${p.svc + p.stop}" data-v="Pasó">Pasó</button><button class="btn" data-act="report" data-k="${p.svc + p.stop}" data-v="No ha pasado">No ha pasado</button><button class="btn" data-act="report" data-k="${p.svc + p.stop}" data-v="Pasó lleno">Pasó lleno</button></div>`}</section>` };
+    },
+    viaje(p) {
+      const t = S.trips.find(x => x.id === Number(p.id)), m = marginFor(t.day), d = dep(t, m), target = toMin(t.arrive), extra = t.day === TODAY ? EXTRA[S.scenario] : 0;
+      return { title: t.dest, body: `<section class="card"><span class="muted">${esc(t.note)} · llegar a las ${fmt(target)} · ${MLABEL[m]}</span><div class="steps">
+        <div class="st"><b>${fmt(d)}</b><span>Sales y caminas 4 min</span></div><div class="st"><b>${fmt(d + 4)}</b><span>Esperas el <b>${t.svc}</b> en ${esc(STOPS[t.stop].name)}</span></div>
+        <div class="st"><b>${fmt(d + 9)}</b><span>Viaje en bus, unos ${Math.max(5, base(t) - 12)} min</span></div><div class="st"><b>${fmt(d + base(t))}</b><span>Llegas caminando (caso típico)</span></div></div></section>
+        <section class="card"><h2 class="h">Cuándo llegarías</h2>${rangeBar(d, target, extra, base(t))}</section>
+        <section class="card flat"><span class="t" style="font-weight:900">Si el ${t.svc} no pasa en 10 min</span><span>Toma el <b>109</b> en el mismo paradero. Te avisamos si conviene cambiar.</span></section>` };
+    },
+    opcion(p) {
+      const label = { a: "Bus 401 directo", b: "Bus 109 + caminata", c: "Bus I09 + Metro Línea 1" }[p.opt];
+      const metroSteps = `<div class="st"><b>7:48</b><span>Camina 6 min al paradero</span></div><div class="st"><b>7:54</b><span>Toma el <b>I09</b> hacia Metro Las Rejas (14 min)</span></div><div class="st"><b>8:10</b><span>Combina a ${line("L1", "font-size:12px;min-width:0;display:inline-block")} dirección Los Dominicos</span></div><div class="st"><b>8:18</b><span>Bájate en Estación Central y camina 5 min</span></div><div class="st"><b>8:20–8:30</b><span>Llegas a la universidad</span></div>`;
+      const busSteps = `<div class="st"><b>7:49</b><span>Camina al paradero Pajaritos / 5 de Abril</span></div><div class="st"><b>7:53</b><span>Toma el bus (rango de espera 1–6 min)</span></div><div class="st"><b>8:15</b><span>Bájate y camina a tu destino</span></div><div class="st"><b>8:18–8:30</b><span>Llegas a la universidad</span></div>`;
+      return { title: label, body: `<section class="card"><div class="steps">${p.opt === "c" ? metroSteps : busSteps}</div></section>
+        <section class="card"><span class="t" style="font-weight:900">¿Haces este viaje seguido?</span><span class="muted">Guárdalo y Mi Rutina te dirá cada día a qué hora salir.</span><button class="btn primary block" data-act="saveopt" data-label="${esc(label)}">Guardar en Mi Rutina</button></section>` };
+    },
+    nuevo() {
+      return { title: "Nuevo viaje", body: `<form id="newform" class="card"><label class="field" for="f-dest">Destino<input id="f-dest" list="f-dest-list" placeholder="Ej.: Universidad, Casa, Trabajo" required><datalist id="f-dest-list"><option value="Universidad"><option value="Instituto"><option value="Casa"><option value="Trabajo"><option value="Práctica"></datalist></label>
+        <div class="field"><span>Días</span><div class="daypick" role="group" aria-label="Días">${DAYS.map(([k]) => `<button type="button" data-act="pick" aria-pressed="false" data-d="${k}">${k[0].toUpperCase() + k[1]}</button>`).join("")}</div></div>
+        <label class="field" for="f-time">Hora de llegada<input id="f-time" type="time" value="08:30" required></label>
+        <label class="field" for="f-stop">Paradero donde tomas el bus<select id="f-stop">${Object.entries(STOPS).map(([id, st]) => `<option value="${id}">${esc(st.name)} (${id})</option>`).join("")}</select></label>
+        <label class="field" for="f-svc">Bus que tomas<select id="f-svc"><option>401</option><option>109</option><option>I09</option><option>I12</option></select></label>
+        <label class="field" for="f-dur">¿Cuánto demoras normalmente, puerta a puerta?<select id="f-dur">${[20,25,30,35,40,45,50,60,75,90].map(m => `<option value="${m}" ${m === 35 ? "selected" : ""}>${m} min</option>`).join("")}</select></label>
+        <label class="field" for="f-note">Nombre (opcional)<input id="f-note" placeholder="Ej.: Ayudantía de Cálculo"></label>
+        <button type="submit" class="btn primary block">Guardar viaje</button></form>` };
+    },
+    qr() {
+      let cells = ""; let seed = 7;
+      for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) { seed = (seed * 9301 + 49297) % 233280; const corner = (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13); const on = corner ? ((x % 6 === 0 || y % 6 === 0 || (x % 7 > 1 && x % 7 < 5 && y % 7 > 1 && y % 7 < 5)) && !(x % 7 === 6 || y % 7 === 6) || (x > 13 && (x === 14 || x === 20 || y === 0 || y === 6) && y < 7) || (y > 13 && (y === 14 || y === 20 || x === 0 || x === 6) && x < 7)) : seed / 233280 > 0.55; if (on) cells += `<rect x="${x * 10}" y="${y * 10}" width="10" height="10"/>`; }
+      return { title: "Pagar con QR", body: `<section class="card" style="align-items:center;text-align:center"><span class="muted">Muestra este código en el validador</span><div class="qrbox"><svg viewBox="0 0 210 210" width="220" height="220" role="img" aria-label="Código QR de demostración, no válido"><rect width="210" height="210" fill="#fff"/><g fill="#1d1d1f">${cells}</g></svg><div class="stamp"><span>DEMO · NO VÁLIDO</span></div></div><span>bip!QR · saldo ${clp(S.qr)}</span><span class="muted">Este prototipo no genera pasajes reales. Con TNE se valida con la tarjeta (o con la TNE Digital cuando exista).</span></section>` };
+    },
+    recarga(p) {
+      const card = p.card === "tne" ? "TNE" : "bip!QR";
+      return { title: "Cargar " + card, body: `<section class="card"><span class="t" style="font-weight:900">Elige un monto</span><div class="amounts">${[2000, 5000, 10000, 15000, 20000, 30000].map(a => `<button data-act="amount" data-v="${a}" aria-pressed="${S.amount === a}">${clp(a)}</button>`).join("")}</div>
+        <span class="muted">Simulación: este prototipo no pide datos de tarjeta ni cobra.${p.card === "tne" ? " En la app real la carga de la TNE se activa en un tótem o con NFC." : ""}</span>
+        <button class="btn primary block" data-act="topup" data-card="${p.card}">Simular carga de ${clp(S.amount)}</button></section>` };
+    },
+    campus() {
+      const rewards = [["viaje", "1 viaje TNE", "Se carga como saldo en tu TNE", 100], ["impr", "50 impresiones", "Centro de copiado del campus", 120], ["cafe", "Café en el casino", "Beneficio de la universidad", 150], ["libro", "15% en librería técnica", "Comercio cerca del campus · aliado BancoEstado", 200]];
+      return { title: "Red Campus", body: `<section class="card hero"><span class="leave"><span class="points">${S.points.toLocaleString("es-CL")}</span><span style="font-weight:800">puntos</span></span><span class="muted">Tope 2.000 por semestre · no vencen dentro del semestre</span></section>
+        <section class="card"><h2 class="h">Cómo ganas</h2><div class="list">${[["Viaja fuera de la hora punta", "Antes de las 7:00 o después de las 9:00, en tu ruta", 10], ["Responde «¿Pasó tu bus?»", "Si validaste en ese paradero · máx. 10 por semana", 5], ["Cumple tu semana de rutina", "Viajes planificados que coinciden con tus validaciones", 30], ["Invita a un compañero", "Cuando active Mi Rutina", 50]].map(([t, s, p]) => `<div class="li"><span class="grow"><span class="t">${t}</span><br><span class="muted">${s}</span></span><span class="pill good">+${p}</span></div>`).join("")}</div></section>
+        <section class="card"><h2 class="h">Canjea</h2><div class="list">${rewards.map(([id, t, s, p]) => `<div class="li"><span class="grow"><span class="t">${t}</span><br><span class="muted">${s}</span></span><button class="btn ${S.points >= p ? "primary" : "quiet"}" data-act="redeem" data-id="${id}" data-t="${t}" data-p="${p}" ${S.points >= p ? "" : "disabled"}>${p} pts</button></div>`).join("")}</div></section>
+        <section class="card"><h2 class="h">Actividad</h2><div class="list">${S.history.map(h => `<div class="li"><span class="grow"><span class="t">${esc(h.t)}</span><br><span class="muted">${esc(h.s)}</span></span><span class="eta" style="color:${h.p > 0 ? "var(--good)" : "var(--ink-2)"}">${h.p > 0 ? "+" : ""}${h.p}</span></div>`).join("")}</div></section>` };
+    },
+    alertas() {
+      return { title: "Alertas y desvíos", body: `${statusAlert()}<section class="card"><h2 class="h">Estado de Metro <span class="pill good">Red operativa</span></h2><div class="lines">${Object.keys(METRO).map(k => `<div class="ln">${line(k)}<span>${k === "L1" ? "Acceso parcial" : "Normal"}</span></div>`).join("")}</div></section><section class="card"><div class="list">
+        <div class="li"><span class="svc">109</span><span class="grow"><span class="t">Desvío por obras</span><br><span class="muted">Alameda con Las Rejas · hasta el 30 de noviembre · no se detiene en PI0877</span></span></div>
+        <div class="li">${line("L1")}<span class="grow"><span class="t">Estación con acceso parcial</span><br><span class="muted">Un acceso cerrado por mantención de escaleras</span></span></div>
+        <div class="li"><span class="svc">I12</span><span class="grow"><span class="t">Paradero trasladado</span><br><span class="muted">PI1290 se mueve 40 m al norte durante la semana</span></span></div></div></section>` };
+    },
+    comunidad() {
+      return { title: "Reportes de la comunidad", body: `<section class="card"><span class="muted">Solo cuentan los reportes de quien validó en ese paradero.</span><div class="list">
+        <div class="li"><span class="svc">401</span><span class="grow"><span class="t">Pasó lleno · Pajaritos / Av. Sur</span><br><span class="muted">hace 3 min · 4 personas lo confirman</span></span></div>
+        <div class="li"><span class="svc">I09</span><span class="grow"><span class="t">No ha pasado en 15 min</span><br><span class="muted">hace 6 min · 2 personas lo confirman</span></span></div>
+        <div class="li"><span class="svc">109</span><span class="grow"><span class="t">Pasó · 5 de Abril / Las Rosas</span><br><span class="muted">hace 9 min</span></span></div></div></section>` };
+    },
+    compartir() {
+      const f = S.following;
+      return { title: "Compartir mi viaje", body: f ? `<section class="card hero"><span class="row"><span class="svc">${f.svc}</span><b>Vas en el ${f.svc} a ${esc(SVC[f.svc].dest)}</b></span><span>Patente <b>${SVC[f.svc].plate}</b> · llegada estimada 8:15–8:24</span><span class="muted">Quien reciba el enlace ve el bus en el mapa sin tener la app.</span><button class="btn primary block" data-act="copy">Copiar enlace de seguimiento</button><button class="btn quiet block" data-act="unfollow">Terminar viaje</button></section>` : `<section class="card"><span class="t" style="font-weight:900">No estás siguiendo un bus</span><span class="muted">Abre un recorrido y toca «Voy en este bus» para compartir la patente y la llegada estimada.</span><button class="btn primary" data-act="go" data-page="recorrido" data-svc="401" data-stop="PI1234">Abrir el 401</button></section>` };
+    },
+    avisos() {
+      const tg = (k, t, s) => `<div class="toggle"><span><b>${t}</b><br><span class="muted">${s}</span></span><button class="switch" role="switch" aria-checked="${S.settings[k]}" aria-label="${t}" data-act="toggle" data-k="${k}"></button></div>`;
+      return { title: "Avisos de Mi Rutina", body: `<section class="card">${tg("onlyChange", "Avisar solo si cambia algo", "Con servicio normal no recibes nada")}${tg("early", "Aviso 10 min antes de salir", "Además del aviso por cambios")}</section><section class="card flat"><span class="muted">La meta es que al menos 7 de cada 10 avisos te sirvan. Si un aviso no te sirvió, márcalo y lo ajustamos.</span></section>` };
+    },
+    privacidad() {
+      const tg = (k, t, s) => `<div class="toggle"><span><b>${t}</b><br><span class="muted">${s}</span></span><button class="switch" role="switch" aria-checked="${S.settings[k]}" aria-label="${t}" data-act="toggle" data-k="${k}"></button></div>`;
+      return { title: "Privacidad y datos", body: `<section class="card">${tg("rutina", "Detectar mi rutina", "Usa tus validaciones TNE para sugerir viajes")}${tg("demanda", "Aportar a la demanda anónima", "Ayuda a los operadores a planificar, sin identificarte")}${tg("share", "Ubicación en segundo plano", "Solo cerca de tu hora de salida")}</section>
+        <section class="card flat"><span class="muted">Tus datos se tratan según la Ley 21.719 de protección de datos personales. Puedes borrar tu rutina cuando quieras.</span><button class="btn block" data-act="wipe">Borrar mi rutina</button></section>` };
+    }
+  };
+
+
+  /* ---------- Cuentas (solo en memoria: este prototipo no envía ni guarda contraseñas) ---------- */
+  const UNIS = ["Universidad", "Instituto profesional", "Centro de formación técnica", "Otra institución"];
+  const AUTH = {
+    user: null, guest: false, view: "welcome", draft: {},
+    accounts: [{ name: "Camila Rojas", email: "camila@demo.cl", pass: "demo1234", student: true, uni: "Universidad", tne: true, rutina: true, avisos: true }]
+  };
+  // Las cuentas se guardan solo en este navegador (localStorage). La contraseña se guarda como huella, nunca en texto plano.
+  function pwHash(str) { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; const t = "red-precisa|" + str; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); }
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+  store.get("rp-accounts", []).forEach(a => { if (a && a.email && a.email !== DEMO_EMAIL && !AUTH.accounts.some(x => x.email === a.email)) AUTH.accounts.push(a); });
+  const saveAccounts = () => store.set("rp-accounts", AUTH.accounts.filter(a => a.email !== DEMO_EMAIL).map(({ pass, isNew, ...a }) => a));
+  const KEEP = ["trips", "exceptions", "margin", "points", "history", "tne", "qr", "moves", "settings", "suggestion"];
+  function saveState() { if (!AUTH.user || isDemo()) return; const o = {}; KEEP.forEach(k => o[k] = S[k]); store.set("rp-state:" + AUTH.user.email, o); }
+  function loadState(email) { const o = store.get("rp-state:" + email, null); if (o) KEEP.forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); return !!o; }
+  function saveSession() { if (AUTH.user) store.set("rp-session", { email: AUTH.user.email }); else store.del("rp-session"); }
+  const checkPass = (acc, pw) => acc.email === DEMO_EMAIL ? acc.pass === pw : acc.ph === pwHash(pw);
+  const firstName = () => (AUTH.user ? AUTH.user.name.split(" ")[0] : "");
+  const initials = () => (AUTH.user ? AUTH.user.name.split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase() : "?");
+  const uniShort = () => (AUTH.user && AUTH.user.student && AUTH.user.uni ? AUTH.user.uni.toUpperCase() : "");
+  const emailOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+  function pwScore(v) { let s = 0; if (v.length >= 8) s++; if (/[0-9]/.test(v)) s++; if (/[A-ZÁÉÍÓÚÑ]/.test(v)) s++; if (/[^A-Za-z0-9]/.test(v) || v.length >= 12) s++; return s; }
+  const pwField = (id, ph, ac) => `<div class="pw"><input id="${id}" type="password" autocomplete="${ac}" placeholder="${ph}" required><button type="button" data-act="showpw" data-for="${id}" aria-label="Mostrar contraseña">Mostrar</button></div>`;
+
+  function authScreen() {
+    const v = AUTH.view, dr = AUTH.draft;
+    const dots = n => `<div class="steps-dots" aria-label="Paso ${n} de 3">${[1,2,3].map(i => `<span class="${i <= n ? "on" : ""}"></span>`).join("")}</div>`;
+    const back = to => `<button class="back" data-act="auth" data-v="${to}" aria-label="Volver">‹</button>`;
+    if (v === "welcome") return `<div class="auth"><div class="auth-hero" style="flex:1;justify-content:center;padding:40px 24px">
+        ${LOGO_NEG}<h1>Sal a la hora justa, todos los días.</h1><p>Te decimos cuándo salir según tu rutina, con datos reales de cada recorrido.</p>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+          <button class="btn white lg block" data-act="auth" data-v="signup1">Crear cuenta</button>
+          <button class="btn lg block" style="border-color:#fff;color:#fff;background:transparent" data-act="auth" data-v="login">Iniciar sesión</button>
+          <button class="link" style="color:#fff;margin-top:6px;font-size:14px" data-act="guest">Explorar sin cuenta</button>
+        </div></div></div>`;
+    if (v === "login") return `<div class="auth"><div class="auth-hero"><div class="pagehead">${back("welcome")}<h1 style="font-size:24px">Iniciar sesión</h1></div><p>Entra para ver tu rutina, tus saldos y tus puntos.</p></div>
+        <form class="auth-body" id="loginform" novalidate>
+          <label class="field" for="l-email">Correo<input id="l-email" type="email" autocomplete="username" placeholder="tucorreo@ejemplo.cl" value="${esc(dr.email || "")}" required></label>
+          <div class="field"><label for="l-pass">Contraseña</label>${pwField("l-pass", "Tu contraseña", "current-password")}</div>
+          <div class="err" id="l-err" role="alert"></div>
+          <button type="submit" class="btn primary lg block">Entrar</button>
+          <button type="button" class="link" data-act="auth" data-v="forgot">¿Olvidaste tu contraseña?</button>
+          <div class="hint"><b>Cuenta de prueba:</b> camila@demo.cl · demo1234<br>Es un prototipo: no uses una contraseña real. Nada sale de este dispositivo.</div>
+          <span class="muted" style="text-align:center">¿No tienes cuenta? <button type="button" class="link" data-act="auth" data-v="signup1">Créala aquí</button></span>
+        </form></div>`;
+    if (v === "forgot") return `<div class="auth"><div class="auth-hero"><div class="pagehead">${back("login")}<h1 style="font-size:24px">Recuperar acceso</h1></div><p>Te enviaríamos un enlace para crear una contraseña nueva.</p></div>
+        <form class="auth-body" id="forgotform" novalidate><label class="field" for="r-email">Correo<input id="r-email" type="email" placeholder="tucorreo@ejemplo.cl" required></label><div class="err" id="r-err" role="alert"></div>
+        <button type="submit" class="btn primary lg block">Enviar enlace</button><div class="hint">En este prototipo no se envían correos.</div></form></div>`;
+    if (v === "signup1") return `<div class="auth"><div class="auth-hero"><div class="pagehead">${back("welcome")}<h1 style="font-size:24px">Crea tu cuenta</h1></div>${dots(1)}<p>Paso 1 de 3 · Tus datos</p></div>
+        <form class="auth-body" id="signup1form" novalidate>
+          <label class="field" for="s-name">Nombre y apellido<input id="s-name" autocomplete="name" placeholder="Ej.: Camila Rojas" value="${esc(dr.name || "")}" required></label>
+          <label class="field" for="s-email">Correo<input id="s-email" type="email" autocomplete="email" placeholder="tucorreo@ejemplo.cl" value="${esc(dr.email || "")}" required></label>
+          <div class="field"><label for="s-pass">Contraseña</label>${pwField("s-pass", "Mínimo 8 caracteres", "new-password")}<div class="meter" aria-hidden="true"><span id="s-meter" style="width:0"></span></div><span class="muted" id="s-meter-t">Usa 8 caracteres o más, con números.</span></div>
+          <label class="check" for="s-terms"><input id="s-terms" type="checkbox"> Acepto los términos de uso y la política de privacidad de este prototipo.</label>
+          <div class="err" id="s-err" role="alert"></div>
+          <button type="submit" class="btn primary lg block">Continuar</button>
+          <div class="hint">Prototipo académico: no uses una contraseña real.</div>
+        </form></div>`;
+    if (v === "signup2") return `<div class="auth"><div class="auth-hero"><div class="pagehead">${back("signup1")}<h1 style="font-size:24px">Cuéntanos de ti</h1></div>${dots(2)}<p>Paso 2 de 3 · Para personalizar tus viajes</p></div>
+        <form class="auth-body" id="signup2form" novalidate>
+          <span class="field">¿Estudias en educación superior?</span>
+          <div class="choice" role="group" aria-label="Estudiante">
+            <button type="button" data-act="student" data-v="yes" aria-pressed="${dr.student === true}">Sí, estudio<small>Activa Red Campus</small></button>
+            <button type="button" data-act="student" data-v="no" aria-pressed="${dr.student === false}">No<small>Uso la app para otros viajes</small></button>
+          </div>
+          ${dr.student ? `<label class="field" for="s-uni">Tu institución<select id="s-uni">${UNIS.map(u => `<option ${dr.uni === u ? "selected" : ""}>${u}</option>`).join("")}</select></label>
+          <label class="check" for="s-tne"><input id="s-tne" type="checkbox" ${dr.tne !== false ? "checked" : ""}> Tengo TNE de educación superior (la vinculas después en Billetera)</label>` : ""}
+          <div class="err" id="s2-err" role="alert"></div>
+          <button type="submit" class="btn primary lg block">Continuar</button>
+        </form></div>`;
+    if (v === "signup3") return `<div class="auth"><div class="auth-hero"><div class="pagehead">${back("signup2")}<h1 style="font-size:24px">Tus permisos</h1></div>${dots(3)}<p>Paso 3 de 3 · Tú decides qué usamos</p></div>
+        <form class="auth-body" id="signup3form" novalidate>
+          <label class="check" for="s-rut"><input id="s-rut" type="checkbox" checked> <span><b>Detectar mi rutina</b><br><span class="muted">Usamos tus viajes validados para sugerirte horarios. Puedes borrarla cuando quieras.</span></span></label>
+          <label class="check" for="s-av"><input id="s-av" type="checkbox" checked> <span><b>Avisos solo si cambia algo</b><br><span class="muted">Si el servicio está normal, no te escribimos.</span></span></label>
+          <label class="check" for="s-dem"><input id="s-dem" type="checkbox" checked> <span><b>Aportar a la demanda anónima</b><br><span class="muted">Ayuda a planificar buses sin identificarte.</span></span></label>
+          <button type="submit" class="btn primary lg block">Crear mi cuenta</button>
+          <span class="muted" style="text-align:center">Tus datos se tratan según la Ley 21.719.</span>
+        </form></div>`;
+    return "";
+  }
+  function renderAuth() {
+    tick();
+    phone.innerHTML = `<header class="top" style="padding-bottom:0"><div class="statusbar"><span>${fmt(NOW)}</span><span>5G · 82%</span></div></header>${authScreen()}
+      ${S.toast ? `<div class="toast" role="status" style="bottom:24px">${S.toast}</div>` : ""}${S.splash ? `<div class="splash" aria-hidden="true"><span class="ic">${SPLASH_ICON}</span><span class="wm">${WORDMARK}</span><small>Sal a la hora justa</small></div>` : ""}`;
+  }
+  function login(acc) {
+    AUTH.user = { ...acc }; AUTH.guest = false; AUTH.view = "welcome"; AUTH.draft = {};
+    S.settings.rutina = acc.rutina !== false; S.settings.onlyChange = acc.avisos !== false;
+    if (acc.email !== DEMO_EMAIL) {
+      S = initial(); S.trips = []; S.points = 0; S.history = []; S.moves = []; S.tne = 0; S.qr = 0; S.exceptions = {}; S.suggestion = false;
+      S.settings.rutina = acc.rutina !== false; S.settings.onlyChange = acc.avisos !== false;
+      const had = loadState(acc.email);
+      S.tab = had && S.trips.length ? "inicio" : "rutina"; S.view = "hoy";
+    } else { S = initial(); S.tab = "inicio"; }
+    S.stack = []; S.splash = false; saveSession(); saveState();
+  }
+  function lockCard(what, icon) {
+    return `<section class="card lock">${icon || I.rutina}<h2 class="h" style="justify-content:center">${what}</h2><span class="muted">Crea una cuenta gratis o inicia sesión para usar esta sección.</span>
+      <button class="btn primary block" data-act="auth" data-v="signup1">Crear cuenta</button><button class="btn quiet block" data-act="auth" data-v="login">Iniciar sesión</button></section>`;
+  }
+
+  /* ---------- Render ---------- */
+  function render() {
+    tick();
+    if (!AUTH.user && !AUTH.guest) { renderAuth(); return; }
+    saveState();
+    const tabs = [["inicio", "Inicio"], ["planifica", "Planifica"], ["rutina", "Mi Rutina"], ["billetera", "Billetera"], ["mas", "Más"]];
+    const page = S.stack[S.stack.length - 1];
+    let head, body;
+    if (page) {
+      const pg = PAGES[page.name](page);
+      head = `<div class="pagehead"><button class="back" data-act="back" aria-label="Volver">‹</button><h1>${esc(pg.title)}</h1></div>`;
+      body = pg.body;
+    } else {
+      const titles = { inicio: "", planifica: "Planifica tu viaje", rutina: "Mi Rutina", billetera: "Billetera", mas: "Más" };
+      head = S.tab === "inicio"
+        ? `<div class="brandrow">${LOGO_NEG}${AUTH.user ? `<button class="avatar" style="width:36px;height:36px;font-size:14px;border:2px solid #fff" data-act="tab" data-v="mas" aria-label="Mi cuenta">${initials()}</button>` : `<button class="demo-tag" style="border:0;color:#fff" data-act="auth" data-v="login">Entrar</button>`}</div>${AUTH.user ? `<span style="font-weight:800;font-size:15px">Hola, ${esc(firstName())}</span>` : ""}<button class="search" data-act="tab" data-v="planifica">⌕&nbsp; ¿A dónde vas?</button>`
+        : `<div class="brandrow"><h1 style="margin:0;font-size:24px;font-weight:900">${titles[S.tab]}</h1><span class="logo-mini" aria-label="red precisa">${ISO_NEG}</span></div>` +
+          (S.tab === "rutina" ? `<div class="tabs2" role="group" aria-label="Vista"><button data-act="view" data-v="hoy" aria-pressed="${S.view === "hoy"}">Hoy</button><button data-act="view" data-v="semana" aria-pressed="${S.view === "semana"}">Semana</button></div>` : "");
+      body = (!AUTH.user && S.tab === "rutina") ? lockCard("Mi Rutina necesita una cuenta")
+           : (!AUTH.user && S.tab === "billetera") ? lockCard("Tu billetera necesita una cuenta", I.billetera)
+           : { inicio: tabInicio, planifica: tabPlanifica, rutina: tabRutina, billetera: tabBilletera, mas: tabMas }[S.tab]();
+    }
+    const t = nextTrip();
+    const notif = S.scenario === "irregular" && !S.notifShown && t ? `<div class="notif" role="alert"><span class="app">${APP_ICON}red precisa · Mi Rutina · ahora</span><b>Sal a las ${fmt(dep(t, marginFor(t.day)))} hoy (6 min antes)</b><span>El ${t.svc} viene irregular en Pajaritos.</span></div>` : "";
+    phone.innerHTML = `<header class="top"><div class="statusbar"><span>${fmt(NOW)}</span><span>5G · 82%</span></div>${head}</header>${notif}
+      <main class="screen">${body}</main>
+      <nav class="nav" aria-label="Navegación principal">${tabs.map(([k, n]) => `<button data-act="tab" data-v="${k}" ${!page && S.tab === k ? 'aria-current="page"' : ""}>${I[k]}<span>${n}</span>${k === "rutina" ? '<span class="new">Nuevo</span>' : ""}</button>`).join("")}</nav>
+      ${S.toast ? `<div class="toast" role="status">${S.toast}</div>` : ""}${S.splash ? `<div class="splash" aria-hidden="true"><span class="ic">${SPLASH_ICON}</span><span class="wm">${WORDMARK}</span><small>Sal a la hora justa</small></div>` : ""}`;
+    if (notif) { S.notifShown = true; setTimeout(() => { const n = phone.querySelector(".notif"); if (n) n.remove(); }, 5000); }
+  }
+  let tt;
+  function toast(m) { S.toast = m; render(); clearTimeout(tt); tt = setTimeout(() => { S.toast = null; render(); }, 3000); }
+  function addPoints(n, t) { S.points += n; S.history.unshift({ t, s: "Hoy " + fmt(NOW), p: n }); }
+
+  phone.addEventListener("click", e => {
+    const el = e.target.closest("[data-act]"); if (!el) return;
+    const d = el.dataset, a = d.act;
+    if (a === "auth") { AUTH.view = d.v; if (AUTH.guest && !AUTH.user) AUTH.guest = false; render(); const f = phone.querySelector("input"); if (f && d.v !== "welcome") f.focus(); return; }
+    if (a === "guest") { AUTH.guest = true; S = initial(); S.trips = []; S.tab = "inicio"; render(); return; }
+    if (a === "logout") { saveState(); AUTH.user = null; AUTH.guest = false; AUTH.view = "welcome"; saveSession(); S = initial(); toast("Cerraste sesión."); return; }
+    if (a === "showpw") { const inp = phone.querySelector("#" + d.for); const show = inp.type === "password"; inp.type = show ? "text" : "password"; el.textContent = show ? "Ocultar" : "Mostrar"; el.setAttribute("aria-label", show ? "Ocultar contraseña" : "Mostrar contraseña"); return; }
+    if (a === "student") { AUTH.draft.student = d.v === "yes"; if (AUTH.draft.student && !AUTH.draft.uni) AUTH.draft.uni = "Universidad"; render(); return; }
+    if (a === "tab") { S.tab = d.v; S.stack = []; render(); phone.querySelector(".screen").scrollTop = 0; }
+    else if (a === "go") { S.stack.push({ name: d.page, stop: d.stop, svc: d.svc, id: d.id, opt: d.opt, card: d.card }); render(); phone.querySelector(".screen").scrollTop = 0; }
+    else if (a === "back") { S.stack.pop(); render(); }
+    else if (a === "view") { S.view = d.v; render(); }
+    else if (a === "margin") { S.margin = d.v; render(); }
+    else if (a === "report") { S.reported[d.k] = d.v; addPoints(5, "Respondiste «¿Pasó tu bus?»"); toast("+5 puntos Red Campus. Tu reporte mejora la predicción."); }
+    else if (a === "alert5") { S.alerts5[d.svc] = !S.alerts5[d.svc]; toast(S.alerts5[d.svc] ? `Te avisaremos cuando el ${d.svc} esté a 5 min.` : "Aviso cancelado."); }
+    else if (a === "follow") { S.following = { svc: d.svc, stop: d.stop }; S.stack.push({ name: "compartir" }); toast(`Siguiendo el ${d.svc}. Puedes compartir tu viaje.`); }
+    else if (a === "unfollow") { S.following = null; S.stack.pop(); toast("Viaje terminado."); }
+    else if (a === "copy") { const link = "red.cl/v/RXTB12-demo"; try { navigator.clipboard.writeText(link).then(() => toast("Enlace copiado (demo): " + link), () => toast("Enlace de demo: " + link)); } catch (err) { toast("Enlace de demo: " + link); } }
+    else if (a === "sugg") { S.suggestion = false; if (d.v === "yes") { S.trips.push({ id: Date.now(), day: "jue", dest: "Casa (Maipú)", note: "Vuelta detectada", arrive: "19:25", svc: "401", stop: "PI1234" }); toast("Vuelta del jueves agregada."); } else render(); }
+    else if (a === "ex") { const c = S.exceptions[d.d]; if (!c) S.exceptions[d.d] = "prueba"; else if (c === "prueba") S.exceptions[d.d] = "novoy"; else delete S.exceptions[d.d]; render(); }
+    else if (a === "pick") { el.setAttribute("aria-pressed", String(el.getAttribute("aria-pressed") !== "true")); }
+    else if (a === "saveopt") { S.trips.push({ id: Date.now(), day: "mar", dest: "Universidad", note: d.label, arrive: "08:30", svc: "401", stop: "PI1234" }); S.stack = []; S.tab = "rutina"; S.view = "semana"; toast("Guardado en Mi Rutina (martes 8:30)."); }
+    else if (a === "amount") { S.amount = Number(d.v); render(); }
+    else if (a === "topup") { if (d.card === "tne") S.tne += S.amount; else S.qr += S.amount; S.moves.unshift({ t: "Carga simulada " + (d.card === "tne" ? "TNE" : "bip!QR"), s: "Hoy " + fmt(NOW), a: S.amount }); S.stack = []; S.tab = "billetera"; toast("Carga simulada de " + clp(S.amount) + ". No se cobró nada."); }
+    else if (a === "redeem") { const p = Number(d.p); if (S.points < p) return; S.points -= p; S.history.unshift({ t: "Canjeaste: " + d.t, s: "Hoy " + fmt(NOW), p: -p }); if (d.id === "viaje") { S.tne += 260; S.moves.unshift({ t: "Viaje Red Campus", s: "Hoy " + fmt(NOW), a: 260 }); } toast(d.id === "viaje" ? "1 viaje TNE sumado a tu saldo." : "Canjeado: " + d.t + ". Muestra el código en el local."); }
+    else if (a === "toggle") { S.settings[d.k] = !S.settings[d.k]; render(); }
+    else if (a === "scen") { S.scenario = d.v; S.notifShown = false; S.tab = d.v === "normal" ? "mas" : "rutina"; S.stack = []; toast(d.v === "normal" ? "Servicio normal." : d.v === "irregular" ? "Simulando: el bus viene irregular." : "Simulando: el bus perdió la señal GPS."); }
+    else if (a === "deltrip") { S.trips = S.trips.filter(x => x.id !== Number(d.id)); toast("Viaje borrado."); }
+    else if (a === "wipe") { S.trips = []; S.suggestion = false; toast("Rutina borrada. Puedes crearla de nuevo cuando quieras."); }
+  });
+  phone.addEventListener("input", e => {
+    if (e.target.id !== "s-pass") return;
+    const sc = pwScore(e.target.value), m = phone.querySelector("#s-meter"), t = phone.querySelector("#s-meter-t");
+    const cols = ["var(--red-strong)", "var(--red-strong)", "var(--warn)", "var(--good)", "var(--good)"], txt = ["Muy corta", "Débil: agrega números", "Aceptable", "Buena", "Muy buena"];
+    m.style.width = (sc / 4 * 100) + "%"; m.style.background = cols[sc]; t.textContent = e.target.value ? txt[sc] : "Usa 8 caracteres o más, con números.";
+  });
+  phone.addEventListener("submit", e => {
+    const id = e.target.id, $ = s => phone.querySelector(s);
+    if (id === "loginform") { e.preventDefault();
+      const em = $("#l-email").value.trim().toLowerCase(), pw = $("#l-pass").value, err = $("#l-err");
+      if (!emailOk(em)) { err.textContent = "Escribe un correo válido, por ejemplo nombre@correo.cl."; $("#l-email").focus(); return; }
+      if (!pw) { err.textContent = "Escribe tu contraseña."; $("#l-pass").focus(); return; }
+      const acc = AUTH.accounts.find(x => x.email === em);
+      if (!acc) { err.textContent = "No encontramos una cuenta con ese correo. Revisa si está bien escrito o crea una cuenta."; return; }
+      if (!checkPass(acc, pw)) { err.textContent = "La contraseña no coincide. Inténtalo de nuevo o recupera tu acceso."; $("#l-pass").value = ""; $("#l-pass").focus(); return; }
+      login(acc); toast("Hola de nuevo, " + firstName() + "."); return; }
+    if (id === "forgotform") { e.preventDefault();
+      const em = $("#r-email").value.trim(); if (!emailOk(em)) { $("#r-err").textContent = "Escribe un correo válido."; return; }
+      AUTH.view = "login"; AUTH.draft.email = em; toast("Si existe una cuenta con ese correo, te enviaríamos un enlace."); return; }
+    if (id === "signup1form") { e.preventDefault();
+      const name = $("#s-name").value.trim(), em = $("#s-email").value.trim().toLowerCase(), pw = $("#s-pass").value, err = $("#s-err");
+      AUTH.draft.name = name; AUTH.draft.email = em;
+      if (name.split(/\s+/).filter(Boolean).length < 2) { err.textContent = "Escribe tu nombre y apellido."; $("#s-name").focus(); return; }
+      if (!emailOk(em)) { err.textContent = "Escribe un correo válido, por ejemplo nombre@correo.cl."; $("#s-email").focus(); return; }
+      if (AUTH.accounts.some(x => x.email === em)) { err.textContent = "Ya existe una cuenta con ese correo. Inicia sesión."; return; }
+      if (pw.length < 8 || !/[0-9]/.test(pw)) { err.textContent = "La contraseña necesita 8 caracteres o más y al menos un número."; $("#s-pass").focus(); return; }
+      if (!$("#s-terms").checked) { err.textContent = "Para continuar, acepta los términos de uso."; return; }
+      AUTH.draft.pass = pw; AUTH.view = "signup2"; render(); return; }
+    if (id === "signup2form") { e.preventDefault();
+      if (AUTH.draft.student === undefined) { $("#s2-err").textContent = "Elige una opción para continuar."; return; }
+      if (AUTH.draft.student) { AUTH.draft.uni = $("#s-uni").value; AUTH.draft.tne = $("#s-tne").checked; }
+      AUTH.view = "signup3"; render(); return; }
+    if (id === "signup3form") { e.preventDefault();
+      const dr = AUTH.draft;
+      const acc = { name: dr.name, email: dr.email, ph: pwHash(dr.pass), student: !!dr.student, uni: dr.student ? dr.uni : "", tne: !!dr.tne, rutina: $("#s-rut").checked, avisos: $("#s-av").checked };
+      AUTH.accounts.push(acc); saveAccounts(); const dem = $("#s-dem").checked;
+      login(acc); S.settings.demanda = dem; saveState(); toast("¡Listo, " + firstName() + "! Ahora guarda tu primer viaje."); return; }
+    if (false) {
+      login(acc); toast("¡Listo, " + firstName() + "! Tu cuenta está creada."); return; }
+    if (id !== "newform") return; e.preventDefault();
+    const days = [...phone.querySelectorAll('.daypick [aria-pressed="true"]')].map(b => b.dataset.d);
+    if (!days.length) { toast("Elige al menos un día."); return; }
+    const dest = phone.querySelector("#f-dest").value.trim() || "Universidad", time = phone.querySelector("#f-time").value || "08:30", note = phone.querySelector("#f-note").value.trim() || "Viaje";
+    const stop = phone.querySelector("#f-stop").value, svc = phone.querySelector("#f-svc").value, dur = Number(phone.querySelector("#f-dur").value);
+    const first = !S.trips.length;
+    days.forEach((dd, i) => S.trips.push({ id: Date.now() + i, day: dd, dest, note, arrive: time, svc, stop, dur }));
+    if (first && !isDemo()) addPoints(50, "Activaste Mi Rutina");
+    S.stack = []; S.tab = "rutina"; S.view = "hoy"; toast(first && !isDemo() ? "¡Mi Rutina activada! +50 puntos Red Campus." : "Viaje guardado en " + days.length + (days.length === 1 ? " día." : " días."));
+  });
+
+  { const ses = store.get("rp-session", null); const acc = ses && AUTH.accounts.find(a => a.email === ses.email); if (acc) login(acc); }
+  setInterval(() => { const ae = document.activeElement; if (ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName)) return; if (S.stack.length && S.stack[S.stack.length - 1].name === "nuevo") return; if (S.toast || S.splash) return; render(); }, 30000);
+  window.RP_DEMO = { scenario(v) { S.scenario = v; S.notifShown = false; render(); } };
+  S.splash = true; render();
+  setTimeout(() => { S.splash = false; render(); }, 1900);
+})();
+</script>
+</body>
+</html>
