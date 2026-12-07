@@ -435,7 +435,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     if (S.suggestion && isDemo()) h += `<section class="card"><span class="muted" style="font-weight:800">RUTINA DETECTADA</span><span>Los jueves validas tu TNE cerca de las 18:40 en Alameda, rumbo a Maipú. ¿Agregamos esa vuelta a tu semana?</span><div class="row"><button class="btn primary" data-act="sugg" data-v="yes">Agregar vuelta</button><button class="btn quiet" data-act="sugg" data-v="no">Ahora no</button></div></section>`;
     const rest = S.trips.filter(x => x.day === TODAY && (!t || x.id !== t.id) && dep(x, "seguro") >= NOW - 5);
     if (rest.length) h += `<section class="card"><h2 class="h">Más tarde hoy</h2><div class="list">${rest.map(x => `<button class="li" data-act="go" data-page="viaje" data-id="${x.id}"><span class="grow"><span class="t">${esc(x.dest)}</span><br><span class="muted">${esc(x.note)} · llegar ${fmt(toMin(x.arrive))}</span></span><span class="eta">Sal ${fmt(dep(x, "seguro"))}</span></button>`).join("")}</div></section>`;
-    h += `<button class="btn primary block" data-act="go" data-page="nuevo">+ Agregar otro viaje</button><button class="btn quiet block" data-act="go" data-page="avisos">Configurar avisos</button>`;
+    h += misViajes() + `<button class="btn primary block" data-act="go" data-page="nuevo">+ Agregar otro viaje</button><button class="btn quiet block" data-act="go" data-page="avisos">Configurar avisos</button>`;
     return h;
   }
   function rutinaSemana() {
@@ -747,6 +747,15 @@ button:disabled { cursor: not-allowed; opacity: .5; }
       else if (SIM.bus) { SIM.m.removeLayer(SIM.bus); SIM.bus = null; } }
     if (w.done) { clearInterval(SIM.timer); SIM.timer = null; const pb = phone.querySelector('[data-act="simplay"]'); if (pb) pb.textContent = "↺ Repetir"; }
   }
+  const grpKey = t => t.g || [t.dest, t.note, t.arrive, t.o ? t.o.lat + "," + t.o.lon : t.stop, t.d ? t.d.lat + "," + t.d.lon : t.svc].join("|");
+  const groups = () => { const m = new Map(); S.trips.forEach(t => { const k = grpKey(t); if (!m.has(k)) m.set(k, []); m.get(k).push(t); }); return [...m.entries()].map(([key, ts]) => ({ key, ts, t: ts[0], days: DAYS.map(([d]) => d).filter(d => ts.some(x => x.day === d)) })); };
+  function misViajes() {
+    const gs = groups(); if (!gs.length || isDemo()) return ""; // la demo guiada no cambia
+    return `<section class="card"><h2 class="h">Mis viajes <span class="muted">${gs.length}</span></h2><div class="list">${gs.map(({ key, t, days }) => `<div class="li" style="flex-direction:column;align-items:stretch;gap:6px">
+      <span class="row between"><span class="t">${esc(t.dest)}${t.note && t.note !== "Viaje" ? ` <span class="muted">· ${esc(t.note)}</span>` : ""}</span><span class="eta">llegar ${fmt(toMin(t.arrive))}</span></span>
+      <span class="row" style="gap:4px;flex-wrap:wrap">${t.plan && REAL.ready ? planChips(t.plan) : `<span class="svc" style="font-size:12px;min-width:0">${esc(t.svc)}</span>`}<span class="muted">${days.map(d => d[0].toUpperCase() + d[1]).join(" · ")}</span></span>
+      <span class="row">${t.o && realMode() ? `<button class="btn" data-act="edittrip" data-g="${esc(key)}">Editar</button>` : ""}<button class="btn quiet" data-act="delgroup" data-g="${esc(key)}">Eliminar</button></span></div>`).join("")}</div></section>`;
+  }
   const planChips = pl => pl.walkOnly ? '<span class="pill">a pie</span>' : pl.legs.filter(x => !x.w).map(x => rChip(x.k, "font-size:12px;min-width:0")).join('<span class="muted">›</span>');
   function setPoint(w, pt) {
     NT[w] = pt; const inp = phone.querySelector(w === "o" ? "#g-o" : "#g-d"); if (inp) inp.value = pt.label;
@@ -761,7 +770,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     const tm = (phone.querySelector("#f-time") || {}).value || "08:30", dsel = [...phone.querySelectorAll('.daypick [aria-pressed="true"]')].map(b => b.dataset.d);
     const key = [NT.o.lat, NT.o.lon, NT.d.lat, NT.d.lon, dsel[0] || TODAY, tm].join("|");
     if (NT.key !== key) { // recalcula, pero mantiene la alternativa que eligió la persona si sigue existiendo
-      const sig = pl => pl ? pl.legs.filter(x => !x.w).map(x => x.k).join(">") || "pie" : "", was = sig(NT.opts && NT.opts[NT.sel]);
+      const sig = pl => pl ? pl.legs.filter(x => !x.w).map(x => x.k).join(">") || "pie" : "", was = NT.opts ? sig(NT.opts[NT.sel]) : (NT.preSig || "");
       NT.key = key; NT.opts = REAL.plans(NT.o, NT.d, dsel[0] || TODAY, toMin(tm)); NT.sel = Math.max(0, NT.opts.findIndex(o => sig(o) === was)); }
     const pl = NT.opts[NT.sel] || null; NT.plan = pl;
     box.innerHTML = pl ? `<span class="t" style="font-weight:900">${NT.opts.length > 1 ? "Elige cómo vas" : "Tu viaje"}</span>
@@ -805,12 +814,12 @@ button:disabled { cursor: not-allowed; opacity: .5; }
       <div class="field"><span>Hasta</span><div class="geo-row"><input id="g-d" placeholder="Ej.: Av. Libertador B. O'Higgins 3363" value="${NT.d ? esc(NT.d.label) : ""}"><button type="button" class="btn" data-act="geo" data-w="d">Buscar</button></div><div class="geo-res" id="g-res-d"></div></div>
       <div class="field"><span>O toca el mapa para marcar <button type="button" class="link" data-act="pickfor" data-w="o">origen</button> · <button type="button" class="link" data-act="pickfor" data-w="d">destino</button></span><div class="map lmap small" data-lmap="pick"></div></div>
       <div class="card flat" id="plan-box" style="margin:0"></div>
-      <label class="field" for="f-dest">Nombre del destino<input id="f-dest" list="f-dest-list" placeholder="Ej.: Universidad" required><datalist id="f-dest-list"><option value="Universidad"><option value="Instituto"><option value="Casa"><option value="Trabajo"><option value="Práctica"></datalist></label>
-      <div class="field"><span>Días</span><div class="daypick" role="group" aria-label="Días">${DAYS.map(([k]) => `<button type="button" data-act="pick" aria-pressed="false" data-d="${k}">${k[0].toUpperCase() + k[1]}</button>`).join("")}</div></div>
-      <label class="field" for="f-time">Hora de llegada<input id="f-time" type="time" value="08:30" required></label>
+      <label class="field" for="f-dest">Nombre del destino<input id="f-dest" list="f-dest-list" placeholder="Ej.: Universidad" required value="${NT.pre ? esc(NT.pre.dest) : ""}"><datalist id="f-dest-list"><option value="Universidad"><option value="Instituto"><option value="Casa"><option value="Trabajo"><option value="Práctica"></datalist></label>
+      <div class="field"><span>Días</span><div class="daypick" role="group" aria-label="Días">${DAYS.map(([k]) => `<button type="button" data-act="pick" aria-pressed="${!!(NT.pre && NT.pre.days.includes(k))}" data-d="${k}">${k[0].toUpperCase() + k[1]}</button>`).join("")}</div></div>
+      <label class="field" for="f-time">Hora de llegada<input id="f-time" type="time" value="${NT.pre ? NT.pre.arrive : "08:30"}" required></label>
       <label class="field" for="f-dur" id="f-dur-wrap">¿Cuánto demoras normalmente?<select id="f-dur">${[20,25,30,35,40,45,50,60,75,90].map(m => `<option value="${m}" ${m === 35 ? "selected" : ""}>${m} min</option>`).join("")}</select></label>
-      <label class="field" for="f-note">Nombre (opcional)<input id="f-note" placeholder="Ej.: Ayudantía de Cálculo"></label>
-      <button type="submit" class="btn primary block">Guardar viaje</button></form>`;
+      <label class="field" for="f-note">Nombre (opcional)<input id="f-note" placeholder="Ej.: Ayudantía de Cálculo" value="${NT.pre && NT.pre.note !== "Viaje" ? esc(NT.pre.note) : ""}"></label>
+      <button type="submit" class="btn primary block">${NT.editKey ? "Guardar cambios" : "Guardar viaje"}</button>${NT.editKey ? `<button type="button" class="btn quiet block" data-act="delgroup" data-g="${esc(NT.editKey)}">Eliminar este viaje</button>` : ""}</form>`;
   }
   /* ---------- Páginas apiladas ---------- */
   const PAGES = {
@@ -881,7 +890,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
         <section class="card"><span class="t" style="font-weight:900">¿Haces este viaje seguido?</span><span class="muted">Guárdalo y Mi Rutina te dirá cada día a qué hora salir.</span><button class="btn primary block" data-act="saveopt" data-label="${esc(label)}">Guardar en Mi Rutina</button></section>` };
     },
     nuevo() {
-      if (realMode()) return { title: "Nuevo viaje", body: realForm() };
+      if (realMode()) return { title: NT.editKey ? "Editar viaje" : "Nuevo viaje", body: realForm() };
       return { title: "Nuevo viaje", body: `<form id="newform" class="card"><label class="field" for="f-dest">Destino<input id="f-dest" list="f-dest-list" placeholder="Ej.: Universidad, Casa, Trabajo" required><datalist id="f-dest-list"><option value="Universidad"><option value="Instituto"><option value="Casa"><option value="Trabajo"><option value="Práctica"></datalist></label>
         <div class="field"><span>Días</span><div class="daypick" role="group" aria-label="Días">${DAYS.map(([k]) => `<button type="button" data-act="pick" aria-pressed="false" data-d="${k}">${k[0].toUpperCase() + k[1]}</button>`).join("")}</div></div>
         <label class="field" for="f-time">Hora de llegada<input id="f-time" type="time" value="08:30" required></label>
@@ -1081,6 +1090,12 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     if (a === "showpw") { const inp = phone.querySelector("#" + d.for); const show = inp.type === "password"; inp.type = show ? "text" : "password"; el.textContent = show ? "Ocultar" : "Mostrar"; el.setAttribute("aria-label", show ? "Ocultar contraseña" : "Mostrar contraseña"); return; }
     if (a === "student") { AUTH.draft.student = d.v === "yes"; if (AUTH.draft.student && !AUTH.draft.uni) AUTH.draft.uni = "Universidad"; render(); return; }
     if (a === "geo") { geoSearch(d.w); return; }
+    if (a === "edittrip") { const g = groups().find(x => x.key === d.g); if (!g) return; const t = g.t;
+      NT = { o: t.o, d: t.d, editKey: g.key, preSig: t.plan ? t.plan.legs.filter(x => !x.w).map(x => x.k).join(">") || "pie" : "", pre: { dest: t.dest, note: t.note, arrive: t.arrive, days: g.days } };
+      S.stack.push({ name: "nuevo" }); render(); phone.querySelector(".screen").scrollTop = 0; return; }
+    if (a === "delgroup") { const g = groups().find(x => x.key === d.g); if (!g) return;
+      if (!confirm(`¿Eliminar «${g.t.dest}» (${g.days.length} ${g.days.length === 1 ? "día" : "días"})? No se puede deshacer.`)) return;
+      S.trips = S.trips.filter(x => grpKey(x) !== g.key); if (NT.editKey === g.key) { NT = {}; S.stack = []; } S.tab = "rutina"; toast("Viaje eliminado de tu rutina."); return; }
     if (a === "planopt") { NT.sel = Number(d.i); updPlan(); return; }
     if (a === "geopick") { setPoint(d.w, { lat: Number(d.lat), lon: Number(d.lon), label: d.label }); return; }
     if (a === "myloc") { askLoc(loc => setPoint("o", { lat: loc.lat, lon: loc.lon, label: "Mi ubicación" })); return; }
@@ -1166,10 +1181,11 @@ button:disabled { cursor: not-allowed; opacity: .5; }
       stop = ride ? REAL.stops[ride.from][0] : "—"; svc = ride ? REAL.routes[ride.k].r : "A pie";
       extra = { plan: pl, o: NT.o, d: NT.d, stopName: ride ? sName(ride.from) : "", v: REAL.v };
     } else { stop = phone.querySelector("#f-stop").value; svc = phone.querySelector("#f-svc").value; dur = Number(phone.querySelector("#f-dur").value); }
-    const first = !S.trips.length;
-    days.forEach((dd, i) => S.trips.push({ id: Date.now() + i, day: dd, dest, note, arrive: time, svc, stop, dur, ...extra })); NT = {};
+    const editing = NT.editKey; if (editing) S.trips = S.trips.filter(x => grpKey(x) !== editing);
+    const first = !S.trips.length && !editing, g = "g" + Date.now();
+    days.forEach((dd, i) => S.trips.push({ id: Date.now() + i, g, day: dd, dest, note, arrive: time, svc, stop, dur, ...extra })); NT = {};
     if (first && !isDemo()) addPoints(50, "Activaste Mi Rutina");
-    S.stack = []; S.tab = "rutina"; S.view = "hoy"; toast(first && !isDemo() ? "¡Mi Rutina activada! +50 puntos Red Campus." : "Viaje guardado en " + days.length + (days.length === 1 ? " día." : " días."));
+    S.stack = []; S.tab = "rutina"; S.view = "hoy"; toast(editing ? "Rutina actualizada." : first && !isDemo() ? "¡Mi Rutina activada! +50 puntos Red Campus." : "Viaje guardado en " + days.length + (days.length === 1 ? " día." : " días."));
   });
 
   { const ses = store.get("rp-session", null); const acc = ses && AUTH.accounts.find(a => a.email === ses.email); if (acc) login(acc); }
