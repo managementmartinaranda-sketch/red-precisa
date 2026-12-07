@@ -17,7 +17,7 @@ Proyecto universitario de innovación (UX/UI). Responde y escribe siempre en **e
 - Ser honesto sobre lo real y lo simulado (ver abajo).
 
 ## Estructura
-- `app/` — sitio estático que se publica en Vercel (Root Directory = `app`).
+- `app/` — sitio estático que se publica en Vercel. El `vercel.json` de la raíz publica `app/` (outputDirectory) por si el Root Directory de Vercel quedó en la raíz; si es `app`, usa `app/vercel.json`. Mantener ambos iguales.
   - `index.html`: toda la app (HTML + CSS + JS vanilla en un IIFE). Estado `S`, `render()` reconstruye `#phone`, acciones con `data-act`, páginas apiladas en `PAGES`.
   - `rp-data.json`: paraderos, recorridos, tiempos entre paradas y frecuencias del **GTFS oficial DTPM** (generado por `data/gtfs/build.py`).
   - `rp-shapes.json`: trazado por calle de cada recorrido (shapes.txt simplificado) y el punto donde cae cada paradero. Lo genera el mismo `build.py`.
