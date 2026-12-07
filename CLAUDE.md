@@ -22,14 +22,14 @@ Proyecto universitario de innovación (UX/UI). Responde y escribe siempre en **e
   - `rp-data.json`: paraderos, recorridos, tiempos entre paradas y frecuencias del **GTFS oficial DTPM** (generado por `data/gtfs/build.py`).
   - `rp-shapes.json`: trazado por calle de cada recorrido (shapes.txt simplificado) y el punto donde cae cada paradero. Lo genera el mismo `build.py`.
   - `leaflet.js` / `leaflet.css`: mapa (teselas OpenStreetMap; CARTO dejó de servir sin API key). Búsqueda de direcciones: Nominatim.
-- `data/gtfs/build.py` — regenera `app/rp-data.json` desde un GTFS descomprimido: `python3 data/gtfs/build.py ruta/al/gtfs`.
+- `data/gtfs/build.py` — regenera `app/rp-data.json` y `app/rp-shapes.json` desde un GTFS descomprimido: `python3 data/gtfs/build.py ruta/al/gtfs`. Metro y tren no traen `frequencies.txt`: la frecuencia se saca de los horarios viaje a viaje y se usa el viaje que para en todas las estaciones. Si cambian los datos, los viajes guardados se recalculan solos (versión en `t.v`).
 - `assets/` — logo (SVG/PNG) y pantallas para la presentación.
 - `docs/` — contexto del proyecto, datos con fuentes y guion de presentación.
 - `scripts/` — pruebas y capturas con Playwright (servir `app/` en el puerto 8766 antes).
 
 ## Cómo funciona la app
 - **Cuenta demo** `camila@demo.cl / demo1234`: datos de ejemplo fijos (lunes 7:37, Maipú, bus 401) para la demo guiada. No usa el mapa real. No tocar su guion sin avisar.
-- **Cuentas nuevas**: modo real. Hora y día del teléfono, ubicación del GPS, mapa real, paraderos reales cercanos, planificador origen→destino (directo o con una combinación, caminata ≤ 800 m, combinación ≤ 250 m) y hora de salida **simulada**: se simulan 300 días del viaje (Monte Carlo) y se elige la salida más tardía que llega a tiempo el 70 % (justo), 90 % (seguro) o 97 % (prueba) de las veces. El «X de cada 10» que se muestra es calculado.
+- **Cuentas nuevas**: modo real. Hora y día del teléfono, ubicación del GPS, mapa real, paraderos reales cercanos, planificador **Metro + micro** origen→destino (`REAL.plans`, RAPTOR por rondas con frecuencias: hasta 2 combinaciones, caminata ≤ 800 m, combinación ≤ 300 m; muestra hasta 3 alternativas y **se guarda en Mi Rutina exactamente la que eligió la persona**) y hora de salida **simulada**: se simulan 300 días del viaje (Monte Carlo) y se elige la salida más tardía que llega a tiempo el 70 % (justo), 90 % (seguro) o 97 % (prueba) de las veces. El «X de cada 10» que se muestra es calculado.
 - **Buses en el mapa**: se mueven por su trazado según la frecuencia y los tiempos del GTFS (horario, no GPS).
 - **Simular viaje** (detalle del viaje → «Simular este viaje»): reproduce un día con el reloj acelerado (caminata, espera, bus, llegada), «Otro día» sortea otro y muestra el histograma de los 300 días.
 - Cuentas, rutina y ubicación se guardan **solo en el navegador** (`localStorage`: `rp-accounts`, `rp-state:<email>`, `rp-session`). La contraseña se guarda como huella, no en texto.

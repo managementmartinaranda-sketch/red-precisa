@@ -13,12 +13,25 @@ for f in rd('frequencies.txt'):
 # elegir viaje representativo por ruta+dirección: servicio L que cubra 8:00, si no el de mayor cobertura
 cand=collections.defaultdict(list)
 for tid,t in trips.items(): cand[(t['route_id'],t['direction_id'])].append(tid)
+# Metro y tren no traen frequencies.txt: traen cada viaje con su horario. Contamos paraderos e inicio de esos viajes.
+rail=set(tid for tid,t in trips.items() if routes[t['route_id']]['route_type']!='3')
+nst=collections.Counter(); start={}
+with open(U+'stop_times.txt',encoding='utf-8-sig') as fh:
+    next(fh)
+    for line in fh:
+        tid,arr,_,_,sq=line.split(',',5)[:5]
+        if tid in rail:
+            nst[tid]+=1
+            if sq=='1': start[tid]=hm(arr)
 rep={}
 for k,tids in cand.items():
     best=None;score=-1
     for tid in tids:
         sv=trips[tid]['service_id']; fs=freq.get(tid,[])
-        sc=(3 if sv=='L' else 1 if sv in('LJ',) else 0)*10 + (5 if any(a<=480<b for a,b,_ in fs) else 0)
+        if tid in rail:  # el viaje que para en todas las estaciones (no Ruta Roja/Verde), de día hábil, cerca de las 8:00
+            sc=nst[tid]*1000+(3 if sv in('L','LJ') else 0)*100+(50 if 420<=start.get(tid,0)<=540 else 0)
+        else:
+            sc=(3 if sv=='L' else 1 if sv in('LJ',) else 0)*10 + (5 if any(a<=480<b for a,b,_ in fs) else 0)
         if sc>score: best,score=tid,sc
     rep[k]=best
 want=set(rep.values())
@@ -38,11 +51,18 @@ for sid in sorted(used):
     if name.startswith(sid+'-'): name=name[len(sid)+1:]
     idx[sid]=len(S); S.append([sid,name,round(float(s['stop_lat']),5),round(float(s['stop_lon']),5)])
 # frecuencias por día (L/S/D) agregadas sobre todos los viajes de la ruta-dir
+SVMAP={'L':('L','LJ'),'S':('S',),'D':('D','F')}
 def windows(k,sv):
     w=[]
     for tid in cand[k]:
         if trips[tid]['service_id']==sv or (sv=='L' and trips[tid]['service_id']=='LJ'):
             w+= [(round(a),round(b),round(h,1)) for a,b,h in freq.get(tid,[])]
+    if not w:  # sin frecuencias publicadas (Metro, tren): frecuencia = 60 / viajes que salen en cada hora
+        # ponytail: suma Ruta Roja + Verde como si pararan en todas; en estaciones con ruta expresa la espera real es algo mayor
+        st=[start[t] for t in cand[k] if t in start and trips[t]['service_id'] in SVMAP[sv]]
+        for h in range(300,1440,60):
+            n=sum(1 for x in st if h<=x<h+60)
+            if n: w.append((h,h+60,round(60/n,1)))
     w=sorted(set(w)); return w
 R=[]
 for (rid,d),tid in sorted(rep.items()):

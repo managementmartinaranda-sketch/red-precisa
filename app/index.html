@@ -428,7 +428,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
         <div class="count">${!u.today ? (u.tomorrow ? "mañana" : "el " + DAYNAME[t.day].toLowerCase()) : left > 0 ? "en " + left + " min" : "sal ahora"}</div>
         <div>${sd ? "Estimación con horario programado: <b>confianza baja</b>" : `Llegas a tiempo <b>${simTrip(t) ? odds(REAL.best(t, m0).P) : ODDS[m0]} veces</b> con esta salida${simTrip(t) ? ` <span class="muted">· ${SIMN} días simulados</span>` : ""}`}</div>
         <div class="seg" role="group" aria-label="Margen">${["justo","seguro","prueba"].map(m => `<button data-act="margin" data-v="${m}" aria-pressed="${S.margin === m}">${MLABEL[m]}</button>`).join("")}</div>
-        <button class="li" style="border:1px solid var(--line);border-radius:12px;padding:10px" data-act="go" data-page="${STOPS[t.stop] ? "recorrido" : "rstopc"}" data-svc="${t.svc}" data-stop="${t.stop}"><span class="svc">${esc(t.svc)}</span><span class="grow">Paradero ${esc(STOPS[t.stop] ? STOPS[t.stop].name : (t.stopName || t.stop))}<br><span class="muted">toma el bus entre ${fmt(d + 4)} y ${fmt(d + 9)}</span></span><span class="link">Ver ›</span></button>
+        <button class="li" style="border:1px solid var(--line);border-radius:12px;padding:10px" data-act="go" data-page="${STOPS[t.stop] ? "recorrido" : "rstopc"}" data-svc="${t.svc}" data-stop="${t.stop}"><span class="svc">${esc(t.svc)}</span><span class="grow">${isMetroTrip(t) ? "Estación" : "Paradero"} ${esc(STOPS[t.stop] ? STOPS[t.stop].name : (t.stopName || t.stop))}<br><span class="muted">${isMetroTrip(t) ? "toma el Metro" : "toma el bus"} entre ${fmt(d + 4)} y ${fmt(d + 9)}</span></span><span class="link">Ver ›</span></button>
         <button class="btn block" data-act="go" data-page="viaje" data-id="${t.id}">Ver detalle y rango de llegada</button>
       </section>`;
     }
@@ -486,10 +486,12 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     if (REAL.ready || REAL.loading) return; REAL.loading = true;
     const sh = fetch("/rp-shapes.json").then(r => r.ok ? r.json() : null).catch(() => null);
     Promise.all([fetch("/rp-data.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }), sh]).then(([d, shp]) => {
-      REAL.sh = shp || []; REAL.stops = d.stops; REAL.routes = d.routes; REAL.at = d.stops.map(() => []);
+      REAL.sh = shp || []; REAL.v = d.v; REAL.stops = d.stops; REAL.routes = d.routes; REAL.at = d.stops.map(() => []);
       d.stops.forEach((s, i) => { REAL.byCode[s[0]] = i; const k = gk(s[2], s[3]); (REAL.grid[k] = REAL.grid[k] || []).push(i); });
       d.routes.forEach((r, k) => { r.seed = 0; for (const ch of r.r + r.h) r.seed = (r.seed * 31 + ch.charCodeAt(0)) % 997; r.s.forEach((si, p) => REAL.at[si].push([k, p])); });
-      REAL.ready = true; REAL.loading = false; render();
+      REAL.ready = true; REAL.loading = false;
+      S.trips.forEach(t => { if (t.o && t.d && t.v !== REAL.v) { t.plan = REAL.plan(t.o, t.d, t.day, toMin(t.arrive)); t.v = REAL.v; const rd = t.plan && t.plan.legs.find(x => !x.w); if (rd) { t.svc = REAL.routes[rd.k].r; t.stop = REAL.stops[rd.from][0]; t.stopName = sName(rd.from); t.dur = t.plan.total; } } });
+      render();
     }).catch(e => { REAL.loading = false; REAL.err = "No pudimos cargar los paraderos. Revisa tu conexión."; render(); });
   };
   REAL.near = function (la, lo, r) {
@@ -568,7 +570,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     let tau = dep; const zDay = gs(seed, s, 1), legs = [];
     pl.legs.forEach((L0, li) => {
       if (L0.w) { const d = L0.min * Math.max(.75, 1 + .1 * gs(seed, s, 10 + li)); legs.push({ a: tau, b: tau + d }); tau += d + (L0.transfer ? 1 : 0); return; }
-      const r = REAL.routes[L0.k], p = r.s.indexOf(L0.from), q = r.s.indexOf(L0.to), metro = r.m > 0;
+      const r = REAL.routes[L0.k], p = L0.p ?? r.s.indexOf(L0.from), q = L0.q ?? r.s.indexOf(L0.to), metro = r.m > 0;
       const hw = REAL.hw(L0.k, day, tau) || 30, sd = metro ? .5 : Math.min(.35 * hw, 6), ph = REAL.phase(L0.k, hw) + r.t[p];
       let board = Infinity; const n0 = Math.floor((tau - ph) / hw) - 3;
       for (let n = n0; n < n0 + 14; n++) { const act = ph + n * hw + sd * gs(seed + s * 7919, n, L0.k); if (act >= tau && act < board) board = act; }
@@ -592,39 +594,75 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     return (MCC[key] = { dep, ...res });
   };
   const simTrip = t => !!(t && t.plan && !t.plan.walkOnly && REAL.ready && realMode());
+  const isMetroTrip = t => { const r = simTrip(t) && t.plan.legs.find(x => !x.w); return !!(r && REAL.routes[r.k].m > 0); };
   const odds = P => P >= .95 ? Math.round(P * 100) + " de cada 100" : Math.round(P * 10) + " de cada 10";
   const walkMin = m => Math.max(1, Math.round(m * 1.3 / 75));
-  REAL.plan = function (o, d, day, arrive) {
-    if (!REAL.ready) return null;
-    const direct = hav(o.lat, o.lon, d.lat, d.lon), when = Math.max(0, arrive - 60);
-    if (direct < 900) return { total: walkMin(direct) + 2, legs: [{ w: 1, min: walkMin(direct), to: d.label }], walkOnly: true };
-    const OS = REAL.near(o.lat, o.lon, 800), DS = REAL.near(d.lat, d.lon, 800), dmap = new Map(DS.map(x => [x.i, x.m]));
-    let best = null; const reach = new Map();
-    OS.forEach(({ i, m }) => REAL.at[i].forEach(([k, p]) => {
-      const hw = REAL.hw(k, day, when); if (!hw) return; const r = REAL.routes[k], wait = Math.min(hw / 2, 15), base = walkMin(m) + wait;
-      for (let q = p + 1; q < r.s.length; q++) {
-        const sj = r.s[q], arr = base + (r.t[q] - r.t[p]);
-        const cur = reach.get(sj); if (!cur || cur.time > arr) reach.set(sj, { time: arr, k, p, q, o: i, om: m, wait });
-        if (dmap.has(sj)) { const tot = arr + walkMin(dmap.get(sj)); if (!best || tot < best.total) best = { total: tot, legs: [{ w: 1, min: walkMin(m), to: i }, { k, from: i, to: sj, min: Math.round(r.t[q] - r.t[p]), wait: Math.round(wait) }, { w: 1, min: walkMin(dmap.get(sj)), to: d.label }] }; }
+  // Planificador Metro + micro (RAPTOR por rondas, con frecuencias): hasta 3 tramos en vehículo (2 transbordos).
+  // Espera esperada = mitad de la frecuencia (tope 15 min). Combinación caminando ≤ 300 m (+1 min).
+  // Devuelve hasta 3 alternativas distintas, ordenadas por tiempo puerta a puerta.
+  REAL.raptor = function (o, d, day, when, ban) {
+    const n = REAL.stops.length, RN = 3, INF = 1e9;
+    const best = new Float64Array(n).fill(INF), lab = [], dmap = new Map(REAL.near(d.lat, d.lon, 800).map(x => [x.i, x.m]));
+    let cur = new Float64Array(n).fill(INF), par = new Array(n), marked = new Set();
+    REAL.near(o.lat, o.lon, 800).forEach(({ i, m }) => { cur[i] = walkMin(m); par[i] = { w: 1, m }; best[i] = cur[i]; marked.add(i); });
+    lab.push({ t: cur, par });
+    for (let r = 1; r <= RN; r++) {
+      const prev = cur; cur = new Float64Array(n).fill(INF); par = new Array(n);
+      const Q = new Map(); marked.forEach(si => REAL.at[si].forEach(([k, p]) => { if (!ban.has(k) && (!Q.has(k) || Q.get(k) > p)) Q.set(k, p); }));
+      const imp = new Set();
+      Q.forEach((p0, k) => {
+        const R = REAL.routes[k]; let B = INF, bp = -1;
+        for (let q = p0; q < R.s.length; q++) {
+          const si = R.s[q];
+          if (B < INF) { const a = B + R.t[q]; if (a < best[si] && a < cur[si]) { cur[si] = a; best[si] = a; par[si] = { k, p: bp, q }; imp.add(si); } }
+          if (prev[si] < INF) { const hw = REAL.hw(k, day, when + prev[si]); if (hw) { const c = prev[si] + Math.min(hw / 2, 15) + (r > 1 ? 1 : 0) - R.t[q]; if (c < B) { B = c; bp = q; } } }
+        }
+      });
+      // combinaciones caminando entre paraderos/estaciones cercanos
+      const walk = []; imp.forEach(si => { const s = REAL.stops[si]; REAL.near(s[2], s[3], 300).forEach(({ i, m }) => { const a = cur[si] + walkMin(m) + 1; if (i !== si && a < best[i] && a < cur[i]) walk.push([i, a, si, m]); }); });
+      walk.forEach(([i, a, si, m]) => { if (a < cur[i]) { cur[i] = a; best[i] = a; par[i] = { w: 1, from: si, m }; imp.add(i); } });
+      lab.push({ t: cur, par }); marked = imp; if (!imp.size) break;
+    }
+    // mejor llegada por número de tramos
+    const out = [];
+    for (let r = 1; r < lab.length; r++) {
+      let bt = INF, bs = -1; dmap.forEach((m, si) => { const a = lab[r].t[si] + walkMin(m); if (a < bt) { bt = a; bs = si; } });
+      if (bs < 0) continue;
+      // reconstruir
+      const legs = [{ w: 1, min: walkMin(dmap.get(bs)), to: d.label }]; let si = bs, rr = r;
+      while (rr > 0) {
+        let P = lab[rr].par[si];
+        if (P.w) { legs.unshift({ w: 1, min: walkMin(P.m), to: si, transfer: 1 }); si = P.from; P = lab[rr].par[si]; }
+        const R = REAL.routes[P.k], from = R.s[P.p];
+        const hw = REAL.hw(P.k, day, when + lab[rr - 1].t[from]) || 30;
+        legs.unshift({ k: P.k, p: P.p, q: P.q, from, to: si, min: Math.round(R.t[P.q] - R.t[P.p]), wait: Math.round(Math.min(hw / 2, 15)) });
+        si = from; rr--;
+        const P0 = lab[rr].par[si]; if (rr === 0) legs.unshift({ w: 1, min: walkMin(P0.m), to: si });
       }
-    }));
-    const rgrid = {}; reach.forEach((v, si) => { const s = REAL.stops[si], kk = gk(s[2], s[3]); (rgrid[kk] = rgrid[kk] || []).push(si); });
-    DS.forEach(({ i: j, m: mj }) => REAL.at[j].forEach(([k2, p2]) => {
-      const r2 = REAL.routes[k2], hw2 = REAL.hw(k2, day, when + 20); if (!hw2) return; const wait2 = Math.min(hw2 / 2, 15);
-      for (let x = 0; x < p2; x++) {
-        const sx = r2.s[x], s = REAL.stops[sx], c1 = Math.floor(s[2] * 100), c2 = Math.floor(s[3] * 100);
-        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) (rgrid[(c1 + a) + ":" + (c2 + b)] || []).forEach(sy => {
-          const R1 = reach.get(sy); if (R1.k === k2) return; const t2 = REAL.stops[sy], dm = hav(s[2], s[3], t2[2], t2[3]); if (dm > 250) return;
-          const tot = R1.time + walkMin(dm) + wait2 + 2 + (r2.t[p2] - r2.t[x]) + walkMin(mj);
-          if (!best || tot < best.total - 4) best = { total: tot, legs: [{ w: 1, min: walkMin(R1.om), to: R1.o }, { k: R1.k, from: R1.o, to: sy, min: Math.round(R1.time - walkMin(R1.om) - R1.wait), wait: Math.round(R1.wait) }, { w: 1, min: walkMin(dm), to: sx, transfer: 1 }, { k: k2, from: sx, to: j, min: Math.round(r2.t[p2] - r2.t[x]), wait: Math.round(wait2) }, { w: 1, min: walkMin(mj), to: d.label }] };
-        });
-      }
-    }));
-    if (best) best.total = Math.round(best.total);
-    return best;
+      out.push({ total: Math.round(bt), legs });
+    }
+    return out;
   };
+  REAL.plans = function (o, d, day, arrive) {
+    if (!REAL.ready) return [];
+    const direct = hav(o.lat, o.lon, d.lat, d.lon), when = Math.max(0, arrive - 60), res = [], seen = new Set(), ban = new Set();
+    const walkOnly = { total: walkMin(direct) + 2, legs: [{ w: 1, min: walkMin(direct), to: d.label }], walkOnly: true };
+    if (direct < 900) return [walkOnly];
+    for (let it = 0; it < 4 && res.length < 3; it++) {
+      const c = REAL.raptor(o, d, day, when, ban); if (!c.length) break;
+      // preferir menos combinaciones salvo que ahorren más de 4 min cada una
+      c.sort((a, b) => (a.total + 4 * a.legs.filter(x => !x.w).length) - (b.total + 4 * b.legs.filter(x => !x.w).length));
+      c.forEach(pl => { const key = pl.legs.filter(x => !x.w).map(x => REAL.routes[x.k].r).join(">"); if (!seen.has(key)) { seen.add(key); res.push(pl); } });
+      // siguiente vuelta: sin el tramo más largo de la mejor opción, para ofrecer otra alternativa
+      const lg = c[0].legs.filter(x => !x.w).sort((a, b) => b.min - a.min)[0]; ban.add(lg.k);
+    }
+    if (direct < 2500) res.push(walkOnly);
+    const nr = pl => pl.legs.filter(x => !x.w).length; // fuera las opciones con más combinaciones y no más rápidas
+    return res.filter(a => !res.some(b => b !== a && nr(b) <= nr(a) && b.total <= a.total && (nr(b) < nr(a) || b.total < a.total))).sort((a, b) => a.total - b.total).slice(0, 3);
+  };
+  REAL.plan = (o, d, day, arrive) => REAL.plans(o, d, day, arrive)[0] || null;
   const realMode = () => !!AUTH.user && !isDemo();
-  const sName = i => typeof i === "number" ? REAL.stops[i][1] : i;
+  const sName = i => typeof i === "number" ? REAL.stops[i][1].replace(/ Dirección .*$/, "") : i;
   const rChip = (k, sz) => { const r = REAL.routes[k]; return `<span class="svc" style="background:#${r.c};${r.c === "F2A900" || r.c === "F3B015" ? "color:#000;" : ""}${sz || ""}">${esc(r.r)}</span>`; };
   REAL.legsHTML = function (pl, dep0) {
     let t = dep0;
@@ -665,7 +703,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   };
   REAL.drawPlan = function (m, pl, o, d) {
     const pts = []; if (o) pts.push([o.lat, o.lon]);
-    if (pl) pl.legs.forEach(L0 => { if (!L0.w) { const r = REAL.routes[L0.k], ll = REAL.path(L0.k, r.s.indexOf(L0.from), r.s.indexOf(L0.to)); L.polyline(ll, { color: "#" + r.c, weight: 5, opacity: .9 }).addTo(m); pts.push(...ll); } });
+    if (pl) pl.legs.forEach(L0 => { if (!L0.w) { const r = REAL.routes[L0.k], ll = REAL.path(L0.k, L0.p ?? r.s.indexOf(L0.from), L0.q ?? r.s.indexOf(L0.to)); L.polyline(ll, { color: "#" + r.c, weight: 5, opacity: .9 }).addTo(m); pts.push(...ll); } });
     if (d) pts.push([d.lat, d.lon]);
     if (o) L.circleMarker([o.lat, o.lon], { radius: 8, color: "#fff", weight: 3, fillColor: "#ef3340", fillOpacity: 1 }).addTo(m).bindTooltip("Origen");
     if (d) L.circleMarker([d.lat, d.lon], { radius: 8, color: "#fff", weight: 3, fillColor: "#1d1d1f", fillOpacity: 1 }).addTo(m).bindTooltip("Destino");
@@ -709,18 +747,27 @@ button:disabled { cursor: not-allowed; opacity: .5; }
       else if (SIM.bus) { SIM.m.removeLayer(SIM.bus); SIM.bus = null; } }
     if (w.done) { clearInterval(SIM.timer); SIM.timer = null; const pb = phone.querySelector('[data-act="simplay"]'); if (pb) pb.textContent = "↺ Repetir"; }
   }
+  const planChips = pl => pl.walkOnly ? '<span class="pill">a pie</span>' : pl.legs.filter(x => !x.w).map(x => rChip(x.k, "font-size:12px;min-width:0")).join('<span class="muted">›</span>');
   function setPoint(w, pt) {
     NT[w] = pt; const inp = phone.querySelector(w === "o" ? "#g-o" : "#g-d"); if (inp) inp.value = pt.label;
     const box = phone.querySelector("#g-res-" + w); if (box) box.innerHTML = "";
-    if (w === "o" && !NT.d) NT.pickFor = "d"; updPlan();
+    if (w === "o" && !NT.d) NT.pickFor = "d";
+    const dn = phone.querySelector("#f-dest"); if (w === "d" && dn && !dn.value) dn.value = pt.label.split(",")[0];
+    updPlan();
   }
   function updPlan() {
     const box = phone.querySelector("#plan-box"); if (!box) return;
     if (!NT.o || !NT.d) { box.innerHTML = `<span class="muted">${!NT.o ? "Elige desde dónde sales." : "Ahora elige a dónde vas."} Puedes buscar una dirección o tocar el mapa.</span>`; REAL.drawPick(); return; }
     const tm = (phone.querySelector("#f-time") || {}).value || "08:30", dsel = [...phone.querySelectorAll('.daypick [aria-pressed="true"]')].map(b => b.dataset.d);
-    const pl = REAL.plan(NT.o, NT.d, dsel[0] || TODAY, toMin(tm)); NT.plan = pl;
-    box.innerHTML = pl ? `<span class="t" style="font-weight:900">Tu viaje: unos ${pl.total} min puerta a puerta</span><div class="steps">${REAL.legsHTML(pl, null)}</div><span class="muted">Calculado con recorridos y frecuencias oficiales (GTFS DTPM). Guárdalo y te diremos a qué hora salir.</span>`
-      : `<span class="t" style="font-weight:900">No encontramos un bus directo o con una combinación</span><span class="muted">Prueba otro punto cercano. Igual puedes guardarlo indicando cuánto demoras.</span>`;
+    const key = [NT.o.lat, NT.o.lon, NT.d.lat, NT.d.lon, dsel[0] || TODAY, tm].join("|");
+    if (NT.key !== key) { // recalcula, pero mantiene la alternativa que eligió la persona si sigue existiendo
+      const sig = pl => pl ? pl.legs.filter(x => !x.w).map(x => x.k).join(">") || "pie" : "", was = sig(NT.opts && NT.opts[NT.sel]);
+      NT.key = key; NT.opts = REAL.plans(NT.o, NT.d, dsel[0] || TODAY, toMin(tm)); NT.sel = Math.max(0, NT.opts.findIndex(o => sig(o) === was)); }
+    const pl = NT.opts[NT.sel] || null; NT.plan = pl;
+    box.innerHTML = pl ? `<span class="t" style="font-weight:900">${NT.opts.length > 1 ? "Elige cómo vas" : "Tu viaje"}</span>
+      ${NT.opts.length > 1 ? `<div class="list">${NT.opts.map((o, i) => `<button type="button" class="li" data-act="planopt" data-i="${i}" aria-pressed="${i === NT.sel}" style="${i === NT.sel ? "outline:2px solid var(--red-strong);border-radius:12px;" : ""}"><span class="grow row" style="gap:4px;flex-wrap:wrap">${planChips(o)}</span><span class="eta">${o.total} min<small>${o.legs.filter(x => !x.w).length > 1 ? (o.legs.filter(x => !x.w).length > 2 ? "2 combinaciones" : "1 combinación") : o.walkOnly ? "a pie" : "directo"}</small></span></button>`).join("")}</div>` : ""}
+      <span class="t" style="font-weight:900">Unos ${pl.total} min puerta a puerta</span><div class="steps">${REAL.legsHTML(pl, null)}</div><span class="muted">Metro y micros con recorridos y frecuencias oficiales (GTFS DTPM). Esta es la ruta que se guarda en Mi Rutina.</span>`
+      : `<span class="t" style="font-weight:900">No encontramos un recorrido en Metro o micro</span><span class="muted">Prueba otro punto cercano. Igual puedes guardarlo indicando cuánto demoras.</span>`;
     const dur = phone.querySelector("#f-dur-wrap"); if (dur) dur.style.display = pl ? "none" : "";
     REAL.drawPick();
   }
@@ -1034,6 +1081,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     if (a === "showpw") { const inp = phone.querySelector("#" + d.for); const show = inp.type === "password"; inp.type = show ? "text" : "password"; el.textContent = show ? "Ocultar" : "Mostrar"; el.setAttribute("aria-label", show ? "Ocultar contraseña" : "Mostrar contraseña"); return; }
     if (a === "student") { AUTH.draft.student = d.v === "yes"; if (AUTH.draft.student && !AUTH.draft.uni) AUTH.draft.uni = "Universidad"; render(); return; }
     if (a === "geo") { geoSearch(d.w); return; }
+    if (a === "planopt") { NT.sel = Number(d.i); updPlan(); return; }
     if (a === "geopick") { setPoint(d.w, { lat: Number(d.lat), lon: Number(d.lon), label: d.label }); return; }
     if (a === "myloc") { askLoc(loc => setPoint("o", { lat: loc.lat, lon: loc.lon, label: "Mi ubicación" })); return; }
     if (a === "pickfor") { NT.pickFor = d.w; toast(d.w === "o" ? "Toca el mapa para marcar tu origen." : "Toca el mapa para marcar tu destino."); return; }
@@ -1112,11 +1160,11 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     const dest = phone.querySelector("#f-dest").value.trim() || "Universidad", time = phone.querySelector("#f-time").value || "08:30", note = phone.querySelector("#f-note").value.trim() || "Viaje";
     let stop, svc, dur, extra = {};
     if (realMode()) {
-      const pl = NT.o && NT.d ? REAL.plan(NT.o, NT.d, days[0], toMin(time)) : null; const ride = pl && pl.legs.find(x => !x.w);
+      updPlan(); const pl = NT.plan || null; const ride = pl && pl.legs.find(x => !x.w);
       if (!NT.o || !NT.d) { toast("Elige desde dónde sales y a dónde vas."); return; }
       dur = pl ? pl.total : Number(phone.querySelector("#f-dur").value);
       stop = ride ? REAL.stops[ride.from][0] : "—"; svc = ride ? REAL.routes[ride.k].r : "A pie";
-      extra = { plan: pl, o: NT.o, d: NT.d, stopName: ride ? REAL.stops[ride.from][1] : "" };
+      extra = { plan: pl, o: NT.o, d: NT.d, stopName: ride ? sName(ride.from) : "", v: REAL.v };
     } else { stop = phone.querySelector("#f-stop").value; svc = phone.querySelector("#f-svc").value; dur = Number(phone.querySelector("#f-dur").value); }
     const first = !S.trips.length;
     days.forEach((dd, i) => S.trips.push({ id: Date.now() + i, day: dd, dest, note, arrive: time, svc, stop, dur, ...extra })); NT = {};
