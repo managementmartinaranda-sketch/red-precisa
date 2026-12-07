@@ -25,7 +25,7 @@ Proyecto universitario de innovación (UX/UI). Responde y escribe siempre en **e
 - `data/gtfs/build.py` — regenera `app/rp-data.json` y `app/rp-shapes.json` desde un GTFS descomprimido: `python3 data/gtfs/build.py ruta/al/gtfs`. Metro y tren no traen `frequencies.txt`: la frecuencia se saca de los horarios viaje a viaje y se usa el viaje que para en todas las estaciones. Si cambian los datos, los viajes guardados se recalculan solos (versión en `t.v`).
 - `assets/` — logo (SVG/PNG) y pantallas para la presentación.
 - `docs/` — contexto del proyecto, datos con fuentes y guion de presentación.
-- `scripts/` — pruebas y capturas con Playwright (servir `app/` en el puerto 8766 antes).
+- `scripts/` — pruebas y capturas con Playwright (servir `app/` en el puerto 8766 antes). `capturar_presentacion.py` regenera las 17 pantallas de `assets/presentacion/` (modo real, lunes 7:35); ahí también está el QR a https://red-precisa.vercel.app.
 
 ## Cómo funciona la app
 - **Cuenta demo** `camila@demo.cl / demo1234`: datos de ejemplo fijos (lunes 7:37, Maipú, bus 401) para la demo guiada. No usa el mapa real. No tocar su guion sin avisar.
