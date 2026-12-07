@@ -1,0 +1,7 @@
+.DS_Store
+node_modules/
+.vercel/
+data/gtfs/raw/
+*.zip
+*.mp4
+__pycache__/
