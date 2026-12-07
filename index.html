@@ -10,6 +10,8 @@
 <title>Red Precisa</title>
 <meta name="description" content="Red Precisa: te dice a qué hora salir para llegar a tiempo a clases. Prototipo académico en alianza con Red Movilidad.">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/leaflet.css">
+<script src="/leaflet.js"></script>
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlJlZCBQcmVjaXNhIMOtY29ubyBkZSBhcHAiPjx0aXRsZT5SZWQgUHJlY2lzYSDDrWNvbm8gZGUgYXBwPC90aXRsZT48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNSIgZmlsbD0iI0VGMzM0MCIvPjxwYXRoIGQ9Ik0zMi4wMCA1MS4xMCBMMjAuNzkgMzQuODEgQTEzLjYwIDEzLjYwIDAgMSAxIDQzLjIxIDM0LjgxIFoiIGZpbGw9IiNGRkZGRkYiLz48cGF0aCBkPSJNMzIuMDAgMjcuMTAgTDM1LjYwIDIwLjg2IiBzdHJva2U9IiNFRjMzNDAiIHN0cm9rZS13aWR0aD0iNC4xNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGNpcmNsZSBjeD0iMzIuMDAiIGN5PSIyNy4xMCIgcj0iMy4zNiIgZmlsbD0iI0VGMzM0MCIvPjxjaXJjbGUgY3g9IjMyLjAwIiBjeT0iMTcuMTAiIHI9IjEuNTIiIGZpbGw9IiNFRjMzNDAiLz48L3N2Zz4=">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -92,7 +94,12 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .alert.warn { background: var(--warn-soft); } .alert.warn .dot { background: var(--warn); }
 .alert.grey { background: var(--grey-soft); } .alert.grey .dot { background: var(--ink-2); }
 .map { position: relative; border-radius: 18px; overflow: hidden; height: 190px; background: #eef1ea; }
-.map svg { width: 100%; height: 100%; display: block; }
+.map > svg { width: 100%; height: 100%; display: block; }
+.lmap { height: 240px; z-index: 0; }
+.lmap.small { height: 180px; }
+.leaflet-container { font-family: inherit; }
+.geo-res { display: flex; flex-direction: column; gap: 4px; }
+.geo-row { display: flex; gap: 8px; } .geo-row input { flex: 1; min-width: 0; }
 .hero { border: 2px solid var(--red); }
 .leave { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .leave .big { font-size: 56px; font-weight: 900; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
@@ -321,7 +328,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     svc = svc || "401";
     if (S.scenario === "irregular") return `<div class="alert warn" role="status"><span class="dot"></span><span><b>El ${svc} viene irregular:</b> dos buses juntos y luego un hueco de unos 20 min.</span></div>`;
     if (S.scenario === "sindatos") return `<div class="alert grey" role="status"><span class="dot"></span><span><b>Sin señal GPS del ${svc} hace 6 min.</b> Mostramos el horario programado con más margen.</span></div>`;
-    return `<div class="alert good" role="status"><span class="dot"></span><span><b>Servicio normal en tu zona.</b> Datos GPS actualizados hace 20 s.</span></div>`;
+    return realMode() ? `<div class="alert good" role="status"><span class="dot"></span><span><b>Recorridos y frecuencias oficiales.</b> Tiempos según el horario programado de la DTPM.</span></div>` : `<div class="alert good" role="status"><span class="dot"></span><span><b>Servicio normal en tu zona.</b> Datos GPS actualizados hace 20 s.</span></div>`;
   }
   function svcRow(svc, stop) {
     const r = arrivals(svc, stop), c = conf(r);
@@ -369,15 +376,16 @@ button:disabled { cursor: not-allowed; opacity: .5; }
         <button data-act="go" data-page="alertas">${I.alerta}Alertas</button>
         <button data-act="go" data-page="compartir">${I.share}Compartir</button>
       </div>
-      ${mapSVG()}
+      ${realMode() ? realInicioBlock() : mapSVG() + `
       <section class="card"><h2 class="h">Paraderos cercanos <span class="muted">a pie</span></h2><div class="list">
         ${Object.entries(STOPS).map(([id, s]) => `<button class="li" data-act="go" data-page="paradero" data-stop="${id}"><span class="svc" style="background:var(--ink)">P</span><span class="grow"><span class="t">${esc(s.name)}</span><br><span class="muted">${id} · ${s.dist} m · ${s.svcs.join(", ")}</span></span><span class="eta">${arrivals(s.svcs[0], id).lo}–${arrivals(s.svcs[0], id).hi} min<small>${s.svcs[0]}</small></span></button>`).join("")}
-      </div></section>
+      </div></section>`}
       <section class="card flat"><h2 class="h">Alertas de tu zona <button class="link" data-act="go" data-page="alertas">Ver todas</button></h2>
         <div class="row" style="gap:6px">${Object.keys(METRO).map(k => line(k, "font-size:12px;min-width:38px")).join("")}<span class="muted">Metro normal · L1 con un acceso cerrado</span></div><div class="alert warn"><span class="dot"></span><span><b>Desvío del 109</b> por obras en Alameda con Las Rejas hasta el 30 de noviembre. No se detiene en PI0877.</span></div></section>`;
   }
 
   function tabPlanifica() {
+    if (realMode()) return `<section class="card flat"><span class="t" style="font-weight:900">Planifica con recorridos reales</span><span class="muted">Elige origen y destino. Si lo haces seguido, guárdalo en Mi Rutina.</span></section>` + realForm();
     const opts = [
       { id: "a", title: "Bus 401 directo", legs: [["walk", "4 min"], ["401", "22 min"], ["walk", "3 min"]], lo: 32, hi: 41, odds: "9 de 10", note: "Menos transbordos" },
       { id: "b", title: "Bus 109 + caminata", legs: [["walk", "4 min"], ["109", "24 min"], ["walk", "8 min"]], lo: 35, hi: 44, odds: "8 de 10", note: "Desvío activo en el 109" },
@@ -410,7 +418,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
         <div class="count">${!u.today ? (u.tomorrow ? "mañana" : "el " + DAYNAME[t.day].toLowerCase()) : left > 0 ? "en " + left + " min" : "sal ahora"}</div>
         <div>${sd ? "Estimación con horario programado: <b>confianza baja</b>" : `Llegas a tiempo <b>${ODDS[m0]} veces</b> con esta salida`}</div>
         <div class="seg" role="group" aria-label="Margen">${["justo","seguro","prueba"].map(m => `<button data-act="margin" data-v="${m}" aria-pressed="${S.margin === m}">${MLABEL[m]}</button>`).join("")}</div>
-        <button class="li" style="border:1px solid var(--line);border-radius:12px;padding:10px" data-act="go" data-page="recorrido" data-svc="${t.svc}" data-stop="${t.stop}"><span class="svc">${t.svc}</span><span class="grow">Paradero ${esc(STOPS[t.stop].name)}<br><span class="muted">toma el bus entre ${fmt(d + 4)} y ${fmt(d + 9)}</span></span><span class="link">Ver ›</span></button>
+        <button class="li" style="border:1px solid var(--line);border-radius:12px;padding:10px" data-act="go" data-page="${STOPS[t.stop] ? "recorrido" : "rstopc"}" data-svc="${t.svc}" data-stop="${t.stop}"><span class="svc">${esc(t.svc)}</span><span class="grow">Paradero ${esc(STOPS[t.stop] ? STOPS[t.stop].name : (t.stopName || t.stop))}<br><span class="muted">toma el bus entre ${fmt(d + 4)} y ${fmt(d + 9)}</span></span><span class="link">Ver ›</span></button>
         <button class="btn block" data-act="go" data-page="viaje" data-id="${t.id}">Ver detalle y rango de llegada</button>
       </section>`;
     }
@@ -459,8 +467,188 @@ button:disabled { cursor: not-allowed; opacity: .5; }
       <section class="card flat"><span class="t" style="font-weight:900">Sobre este prototipo</span><span class="muted">Red Precisa es una propuesta académica. Tu cuenta y tu rutina se guardan solo en este teléfono y no se envían a ningún servidor. La hora de salida se calcula con tu horario real; los datos de buses, patentes y saldos son simulados y no hay cobros reales.</span></section>`;
   }
 
+  /* ---------- Datos reales (GTFS oficial DTPM) + mapa ---------- */
+  const REAL = { ready: false, loading: false, err: null, stops: [], routes: [], byCode: {}, at: [], grid: {}, maps: [] };
+  const CENTER = [-33.4489, -70.6693];
+  const hav = (a, b, c, d) => { const R = 6371000, p = Math.PI / 180, x = (c - a) * p, y = (d - b) * p, h = Math.sin(x / 2) ** 2 + Math.cos(a * p) * Math.cos(c * p) * Math.sin(y / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+  const gk = (la, lo) => Math.floor(la * 100) + ":" + Math.floor(lo * 100);
+  REAL.load = function () {
+    if (REAL.ready || REAL.loading) return; REAL.loading = true;
+    fetch("/rp-data.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+      REAL.stops = d.stops; REAL.routes = d.routes; REAL.at = d.stops.map(() => []);
+      d.stops.forEach((s, i) => { REAL.byCode[s[0]] = i; const k = gk(s[2], s[3]); (REAL.grid[k] = REAL.grid[k] || []).push(i); });
+      d.routes.forEach((r, k) => r.s.forEach((si, p) => REAL.at[si].push([k, p])));
+      REAL.ready = true; REAL.loading = false; render();
+    }).catch(e => { REAL.loading = false; REAL.err = "No pudimos cargar los paraderos. Revisa tu conexión."; render(); });
+  };
+  REAL.near = function (la, lo, r) {
+    const out = [], c1 = Math.floor(la * 100), c2 = Math.floor(lo * 100);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) (REAL.grid[(c1 + a) + ":" + (c2 + b)] || []).forEach(i => { const s = REAL.stops[i], m = hav(la, lo, s[2], s[3]); if (m <= r) out.push({ i, m }); });
+    return out.sort((x, y) => x.m - y.m);
+  };
+  const SVK = d => d === "sab" ? "S" : d === "dom" ? "D" : "L";
+  REAL.hw = function (k, day, min) {
+    const f = REAL.routes[k].f[SVK(day)] || []; let best = null;
+    f.forEach(([a, b, h]) => { if (min >= a && min < b) best = best == null ? h : Math.min(best, h); });
+    return best;
+  };
+  REAL.next = function (k, p, day, now) {
+    const hw = REAL.hw(k, day, now); if (!hw) return null;
+    const r = REAL.routes[k]; let seed = 0; for (const ch of r.r + r.h) seed = (seed * 31 + ch.charCodeAt(0)) % 997;
+    const off = (seed % Math.max(1, Math.round(hw))) + (r.t[p] || 0);
+    const a = ((off - now) % hw + hw) % hw;
+    return { a: Math.max(1, Math.round(a)), b: Math.round(a + hw), hw };
+  };
+  const walkMin = m => Math.max(1, Math.round(m * 1.3 / 75));
+  REAL.plan = function (o, d, day, arrive) {
+    if (!REAL.ready) return null;
+    const direct = hav(o.lat, o.lon, d.lat, d.lon), when = Math.max(0, arrive - 60);
+    if (direct < 900) return { total: walkMin(direct) + 2, legs: [{ w: 1, min: walkMin(direct), to: d.label }], walkOnly: true };
+    const OS = REAL.near(o.lat, o.lon, 800), DS = REAL.near(d.lat, d.lon, 800), dmap = new Map(DS.map(x => [x.i, x.m]));
+    let best = null; const reach = new Map();
+    OS.forEach(({ i, m }) => REAL.at[i].forEach(([k, p]) => {
+      const hw = REAL.hw(k, day, when); if (!hw) return; const r = REAL.routes[k], wait = Math.min(hw / 2, 15), base = walkMin(m) + wait;
+      for (let q = p + 1; q < r.s.length; q++) {
+        const sj = r.s[q], arr = base + (r.t[q] - r.t[p]);
+        const cur = reach.get(sj); if (!cur || cur.time > arr) reach.set(sj, { time: arr, k, p, q, o: i, om: m, wait });
+        if (dmap.has(sj)) { const tot = arr + walkMin(dmap.get(sj)); if (!best || tot < best.total) best = { total: tot, legs: [{ w: 1, min: walkMin(m), to: i }, { k, from: i, to: sj, min: Math.round(r.t[q] - r.t[p]), wait: Math.round(wait) }, { w: 1, min: walkMin(dmap.get(sj)), to: d.label }] }; }
+      }
+    }));
+    const rgrid = {}; reach.forEach((v, si) => { const s = REAL.stops[si], kk = gk(s[2], s[3]); (rgrid[kk] = rgrid[kk] || []).push(si); });
+    DS.forEach(({ i: j, m: mj }) => REAL.at[j].forEach(([k2, p2]) => {
+      const r2 = REAL.routes[k2], hw2 = REAL.hw(k2, day, when + 20); if (!hw2) return; const wait2 = Math.min(hw2 / 2, 15);
+      for (let x = 0; x < p2; x++) {
+        const sx = r2.s[x], s = REAL.stops[sx], c1 = Math.floor(s[2] * 100), c2 = Math.floor(s[3] * 100);
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) (rgrid[(c1 + a) + ":" + (c2 + b)] || []).forEach(sy => {
+          const R1 = reach.get(sy); if (R1.k === k2) return; const t2 = REAL.stops[sy], dm = hav(s[2], s[3], t2[2], t2[3]); if (dm > 250) return;
+          const tot = R1.time + walkMin(dm) + wait2 + 2 + (r2.t[p2] - r2.t[x]) + walkMin(mj);
+          if (!best || tot < best.total - 4) best = { total: tot, legs: [{ w: 1, min: walkMin(R1.om), to: R1.o }, { k: R1.k, from: R1.o, to: sy, min: Math.round(R1.time - walkMin(R1.om) - R1.wait), wait: Math.round(R1.wait) }, { w: 1, min: walkMin(dm), to: sx, transfer: 1 }, { k: k2, from: sx, to: j, min: Math.round(r2.t[p2] - r2.t[x]), wait: Math.round(wait2) }, { w: 1, min: walkMin(mj), to: d.label }] };
+        });
+      }
+    }));
+    if (best) best.total = Math.round(best.total);
+    return best;
+  };
+  const realMode = () => !!AUTH.user && !isDemo();
+  const sName = i => typeof i === "number" ? REAL.stops[i][1] : i;
+  const rChip = (k, sz) => { const r = REAL.routes[k]; return `<span class="svc" style="background:#${r.c};${r.c === "F2A900" || r.c === "F3B015" ? "color:#000;" : ""}${sz || ""}">${esc(r.r)}</span>`; };
+  REAL.legsHTML = function (pl, dep0) {
+    let t = dep0;
+    return pl.legs.map(L0 => {
+      const row = (txt) => `<div class="st"><b>${dep0 != null ? fmt(t) : L0.min + (L0.wait ? "+" + L0.wait : "") + "′"}</b><span>${txt}</span></div>`;
+      let h;
+      if (L0.w) h = row(typeof L0.to === "number" ? `${L0.transfer ? "Combina caminando" : "Camina"} ${L0.min} min a <b>${esc(sName(L0.to))}</b> <span class="muted">(${REAL.stops[L0.to][0]})</span>` : `Camina ${L0.min} min hasta <b>${esc(L0.to)}</b>`);
+      else { const r = REAL.routes[L0.k]; h = row(`Toma el ${rChip(L0.k, "font-size:12px;min-width:0;display:inline-block")} hacia <b>${esc(r.h)}</b> (espera ~${L0.wait} min, viaje ${L0.min} min). Bájate en <b>${esc(sName(L0.to))}</b>`); t += L0.wait; }
+      t += L0.min; return h;
+    }).join("") + (dep0 != null ? `<div class="st"><b>${fmt(t)}</b><span>Llegas (caso típico)</span></div>` : "");
+  };
+  REAL.tiles = m => L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { maxZoom: 19, attribution: "© OpenStreetMap · © CARTO" }).addTo(m);
+  REAL.mount = function () {
+    if (typeof L === "undefined") return;
+    phone.querySelectorAll("[data-lmap]").forEach(el => {
+      if (el._m) return; const kind = el.dataset.lmap;
+      const m = L.map(el, { zoomControl: false, attributionControl: true }); m.attributionControl.setPrefix(false); el._m = m; REAL.tiles(m);
+      const me = S.loc ? [S.loc.lat, S.loc.lon] : CENTER;
+      if (kind === "near") {
+        m.setView(me, 16);
+        if (S.loc) L.circleMarker(me, { radius: 8, color: "#fff", weight: 3, fillColor: "#ef3340", fillOpacity: 1 }).addTo(m);
+        if (REAL.ready) REAL.near(me[0], me[1], 600).slice(0, 25).forEach(({ i }) => { const s = REAL.stops[i]; L.circleMarker([s[2], s[3]], { radius: 6, color: "#c81f2d", weight: 2, fillColor: "#fff", fillOpacity: 1 }).addTo(m).on("click", () => { S.stack.push({ name: "rstop", idx: i }); render(); }); });
+      } else if (kind === "stop") {
+        const s = REAL.stops[Number(el.dataset.i)]; m.setView([s[2], s[3]], 17); L.circleMarker([s[2], s[3]], { radius: 8, color: "#c81f2d", weight: 3, fillColor: "#fff", fillOpacity: 1 }).addTo(m);
+        if (S.loc) L.circleMarker(me, { radius: 7, color: "#fff", weight: 3, fillColor: "#ef3340", fillOpacity: 1 }).addTo(m);
+      } else if (kind === "pick") {
+        m.setView(NT.o ? [NT.o.lat, NT.o.lon] : me, 13); REAL.pickMap = m; REAL.drawPick();
+        m.on("click", e => { const w = NT.pickFor || (NT.o ? "d" : "o"); setPoint(w, { lat: e.latlng.lat, lon: e.latlng.lng, label: w === "o" ? "Punto en el mapa (origen)" : "Punto en el mapa (destino)" }); });
+      } else if (kind === "trip") {
+        const t = S.trips.find(x => x.id === Number(el.dataset.id)); REAL.drawPlan(m, t.plan, t.o, t.d);
+      }
+      setTimeout(() => m.invalidateSize(), 60);
+    });
+  };
+  REAL.drawPlan = function (m, pl, o, d) {
+    const pts = []; if (o) pts.push([o.lat, o.lon]);
+    if (pl) pl.legs.forEach(L0 => { if (!L0.w) { const r = REAL.routes[L0.k], a = r.s.indexOf(L0.from), b = r.s.indexOf(L0.to); const ll = r.s.slice(a, b + 1).map(si => [REAL.stops[si][2], REAL.stops[si][3]]); L.polyline(ll, { color: "#" + r.c, weight: 5, opacity: .9 }).addTo(m); pts.push(...ll); } });
+    if (d) pts.push([d.lat, d.lon]);
+    if (o) L.circleMarker([o.lat, o.lon], { radius: 8, color: "#fff", weight: 3, fillColor: "#ef3340", fillOpacity: 1 }).addTo(m).bindTooltip("Origen");
+    if (d) L.circleMarker([d.lat, d.lon], { radius: 8, color: "#fff", weight: 3, fillColor: "#1d1d1f", fillOpacity: 1 }).addTo(m).bindTooltip("Destino");
+    if (pts.length > 1) m.fitBounds(pts, { padding: [24, 24] }); else if (pts.length) m.setView(pts[0], 15); else m.setView(CENTER, 12);
+  };
+  REAL.drawPick = function () {
+    const m = REAL.pickMap; if (!m) return; m.eachLayer(l => { if (!(l instanceof L.TileLayer)) m.removeLayer(l); });
+    REAL.drawPlan(m, NT.plan, NT.o, NT.d);
+  };
+  // Borrador del viaje nuevo (no se re-dibuja la pantalla mientras se edita)
+  let NT = {};
+  function setPoint(w, pt) {
+    NT[w] = pt; const inp = phone.querySelector(w === "o" ? "#g-o" : "#g-d"); if (inp) inp.value = pt.label;
+    const box = phone.querySelector("#g-res-" + w); if (box) box.innerHTML = "";
+    if (w === "o" && !NT.d) NT.pickFor = "d"; updPlan();
+  }
+  function updPlan() {
+    const box = phone.querySelector("#plan-box"); if (!box) return;
+    if (!NT.o || !NT.d) { box.innerHTML = `<span class="muted">${!NT.o ? "Elige desde dónde sales." : "Ahora elige a dónde vas."} Puedes buscar una dirección o tocar el mapa.</span>`; REAL.drawPick(); return; }
+    const tm = (phone.querySelector("#f-time") || {}).value || "08:30", dsel = [...phone.querySelectorAll('.daypick [aria-pressed="true"]')].map(b => b.dataset.d);
+    const pl = REAL.plan(NT.o, NT.d, dsel[0] || TODAY, toMin(tm)); NT.plan = pl;
+    box.innerHTML = pl ? `<span class="t" style="font-weight:900">Tu viaje: unos ${pl.total} min puerta a puerta</span><div class="steps">${REAL.legsHTML(pl, null)}</div><span class="muted">Calculado con recorridos y frecuencias oficiales (GTFS DTPM). Guárdalo y te diremos a qué hora salir.</span>`
+      : `<span class="t" style="font-weight:900">No encontramos un bus directo o con una combinación</span><span class="muted">Prueba otro punto cercano. Igual puedes guardarlo indicando cuánto demoras.</span>`;
+    const dur = phone.querySelector("#f-dur-wrap"); if (dur) dur.style.display = pl ? "none" : "";
+    REAL.drawPick();
+  }
+  function geoSearch(w) {
+    const q = (phone.querySelector(w === "o" ? "#g-o" : "#g-d").value || "").trim(), box = phone.querySelector("#g-res-" + w);
+    if (q.length < 3) { box.innerHTML = '<span class="muted">Escribe al menos 3 letras.</span>'; return; }
+    box.innerHTML = '<span class="muted">Buscando…</span>';
+    fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=cl&accept-language=es&viewbox=-71.05,-33.15,-70.40,-33.75&bounded=1&q=" + encodeURIComponent(q))
+      .then(r => r.json()).then(list => {
+        if (!list.length) { box.innerHTML = '<span class="muted">Sin resultados. Prueba con calle y comuna, o toca el mapa.</span>'; return; }
+        box.innerHTML = list.map(x => `<button type="button" class="li" data-act="geopick" data-w="${w}" data-lat="${x.lat}" data-lon="${x.lon}" data-label="${esc(x.display_name.split(",").slice(0, 3).join(","))}"><span class="grow"><span class="t">${esc(x.display_name.split(",").slice(0, 2).join(","))}</span><br><span class="muted">${esc(x.display_name.split(",").slice(2, 4).join(","))}</span></span></button>`).join("");
+      }).catch(() => { box.innerHTML = '<span class="muted">No pudimos buscar la dirección. Toca el punto en el mapa.</span>'; });
+  }
+  function askLoc(cb) {
+    if (!navigator.geolocation) { toast("Tu navegador no permite ubicación."); return; }
+    navigator.geolocation.getCurrentPosition(p => { S.loc = { lat: p.coords.latitude, lon: p.coords.longitude }; cb && cb(S.loc); }, () => { toast("No pudimos obtener tu ubicación. Revisa los permisos."); }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  }
+  function realInicioBlock() {
+    if (!REAL.ready) return `<section class="card"><span class="muted">${REAL.err || "Cargando paraderos reales…"}</span></section>`;
+    const me = S.loc || { lat: CENTER[0], lon: CENTER[1] }, list = REAL.near(me.lat, me.lon, 600).filter(x => REAL.at[x.i].length).slice(0, 6);
+    return `<div class="map lmap" data-lmap="near" aria-label="Mapa con tu ubicación y paraderos cercanos"></div>
+      ${S.loc ? "" : `<section class="card flat"><span class="t" style="font-weight:900">Activa tu ubicación</span><span class="muted">Para mostrarte los paraderos reales que tienes cerca. Mientras, ves el centro de Santiago.</span><button class="btn primary block" data-act="loc">Usar mi ubicación</button></section>`}
+      <section class="card"><h2 class="h">Paraderos cercanos <span class="muted">${S.loc ? "a pie" : "· centro"}</span></h2><div class="list">
+      ${list.map(({ i, m }) => { const s = REAL.stops[i], ks = REAL.at[i]; const nx = ks.map(([k, p]) => REAL.next(k, p, TODAY, NOW)).filter(Boolean).sort((a, b) => a.a - b.a)[0];
+        return `<button class="li" data-act="go" data-page="rstop" data-idx="${i}"><span class="svc" style="background:var(--ink)">P</span><span class="grow"><span class="t">${esc(s[1])}</span><br><span class="muted">${s[0]} · ${Math.round(m)} m · ${[...new Set(ks.map(([k]) => REAL.routes[k].r))].slice(0, 6).join(", ")}</span></span><span class="eta">${nx ? "~" + nx.a + " min" : "—"}<small>programado</small></span></button>`; }).join("") || '<div class="li muted">No hay paraderos a menos de 600 m.</div>'}
+      </div></section>
+      <section class="card flat"><span class="muted">Paraderos, recorridos y frecuencias reales: GTFS oficial DTPM (julio 2026). La posición en vivo de los buses llegaría por la alianza con Red Movilidad.</span></section>`;
+  }
+
+  function realForm() {
+    if (!REAL.ready) return `<section class="card"><span class="muted">${REAL.err || "Cargando recorridos reales…"}</span></section>`;
+    return `<form id="newform" class="card">
+      <div class="field"><span>Desde</span><div class="geo-row"><input id="g-o" placeholder="Dirección, ej.: Pajaritos 2000, Maipú" value="${NT.o ? esc(NT.o.label) : ""}"><button type="button" class="btn" data-act="geo" data-w="o">Buscar</button></div>
+        <div class="row"><button type="button" class="btn quiet" data-act="myloc">📍 Usar mi ubicación</button></div><div class="geo-res" id="g-res-o"></div></div>
+      <div class="field"><span>Hasta</span><div class="geo-row"><input id="g-d" placeholder="Ej.: Av. Libertador B. O'Higgins 3363" value="${NT.d ? esc(NT.d.label) : ""}"><button type="button" class="btn" data-act="geo" data-w="d">Buscar</button></div><div class="geo-res" id="g-res-d"></div></div>
+      <div class="field"><span>O toca el mapa para marcar <button type="button" class="link" data-act="pickfor" data-w="o">origen</button> · <button type="button" class="link" data-act="pickfor" data-w="d">destino</button></span><div class="map lmap small" data-lmap="pick"></div></div>
+      <div class="card flat" id="plan-box" style="margin:0"></div>
+      <label class="field" for="f-dest">Nombre del destino<input id="f-dest" list="f-dest-list" placeholder="Ej.: Universidad" required><datalist id="f-dest-list"><option value="Universidad"><option value="Instituto"><option value="Casa"><option value="Trabajo"><option value="Práctica"></datalist></label>
+      <div class="field"><span>Días</span><div class="daypick" role="group" aria-label="Días">${DAYS.map(([k]) => `<button type="button" data-act="pick" aria-pressed="false" data-d="${k}">${k[0].toUpperCase() + k[1]}</button>`).join("")}</div></div>
+      <label class="field" for="f-time">Hora de llegada<input id="f-time" type="time" value="08:30" required></label>
+      <label class="field" for="f-dur" id="f-dur-wrap">¿Cuánto demoras normalmente?<select id="f-dur">${[20,25,30,35,40,45,50,60,75,90].map(m => `<option value="${m}" ${m === 35 ? "selected" : ""}>${m} min</option>`).join("")}</select></label>
+      <label class="field" for="f-note">Nombre (opcional)<input id="f-note" placeholder="Ej.: Ayudantía de Cálculo"></label>
+      <button type="submit" class="btn primary block">Guardar viaje</button></form>`;
+  }
   /* ---------- Páginas apiladas ---------- */
   const PAGES = {
+    rstop(p) {
+      if (!REAL.ready) return { title: "Paradero", body: '<section class="card"><span class="muted">Cargando…</span></section>' };
+      const i = Number(p.idx), st = REAL.stops[i], dist = S.loc ? Math.round(hav(S.loc.lat, S.loc.lon, st[2], st[3])) : null;
+      const rows = REAL.at[i].map(([k, pp]) => ({ k, pp, n: REAL.next(k, pp, TODAY, NOW) })).sort((a, b) => (a.n ? a.n.a : 999) - (b.n ? b.n.a : 999));
+      return { title: st[1], body: `<div class="map lmap small" data-lmap="stop" data-i="${i}"></div>
+        <section class="card"><span class="muted">${st[0]}${dist != null ? ` · a ${dist} m · ${walkMin(dist)} min a pie` : ""}</span><div class="list">
+        ${rows.map(({ k, n }) => `<div class="li">${rChip(k)}<span class="grow"><span class="t">Hacia ${esc(REAL.routes[k].h)}</span><br><span class="row" style="gap:6px;margin-top:3px"><span class="pill warn">Horario programado</span>${n ? `<span class="muted">cada ~${Math.round(n.hw)} min</span>` : ""}</span></span><span class="eta">${n ? "~" + n.a + " min" : "Sin servicio"}<small>${n ? "luego ~" + n.b + " min" : "a esta hora"}</small></span></div>`).join("")}
+        </div></section>
+        <section class="card" style="background:var(--grey-soft);box-shadow:none"><span class="t" style="font-weight:900">¿Pasó tu bus? · +5 puntos</span>${S.reported["r" + i] ? `<span>Gracias. Tu reporte «${S.reported["r" + i]}» mejora la predicción para quienes esperan aquí.</span>` : `<div class="row"><button class="btn" data-act="report" data-k="r${i}" data-v="Pasó">Pasó</button><button class="btn" data-act="report" data-k="r${i}" data-v="No ha pasado">No ha pasado</button><button class="btn" data-act="report" data-k="r${i}" data-v="Pasó lleno">Pasó lleno</button></div>`}</section>
+        <section class="card flat"><span class="muted">Recorridos y frecuencias reales del GTFS oficial (DTPM). El tiempo exacto en vivo vendría del GPS de los buses, a través de la alianza con Red Movilidad.</span></section>` };
+    },
+    rstopc(p) { const i = REAL.byCode[p.stop]; return i == null ? { title: "Paradero", body: '<section class="card"><span class="muted">Cargando…</span></section>' } : PAGES.rstop({ idx: i }); },
     paradero(p) {
       const s = STOPS[p.stop];
       return { title: s.name, body: `${statusAlert()}<section class="card"><span class="muted">${p.stop} · a ${s.dist} m · ${Math.round(s.dist / 80)} min a pie</span><div class="list">${s.svcs.map(v => svcRow(v, p.stop)).join("")}</div></section>
@@ -481,8 +669,11 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     },
     viaje(p) {
       const t = S.trips.find(x => x.id === Number(p.id)), m = marginFor(t.day), d = dep(t, m), target = toMin(t.arrive), extra = t.day === TODAY ? EXTRA[S.scenario] : 0;
+      if (t.plan && REAL.ready) return { title: t.dest, body: `<div class="map lmap small" data-lmap="trip" data-id="${t.id}"></div><section class="card"><span class="muted">${esc(t.note)} · llegar a las ${fmt(target)} · ${MLABEL[m]}</span><div class="steps">${REAL.legsHTML(t.plan, d)}</div></section>
+        <section class="card"><h2 class="h">Cuándo llegarías</h2>${rangeBar(d, target, extra, base(t))}</section>
+        <section class="card flat"><span class="muted">Recorrido y tiempos según el GTFS oficial (DTPM). La hora de salida suma el margen «${MLABEL[m]}».</span></section>` };
       return { title: t.dest, body: `<section class="card"><span class="muted">${esc(t.note)} · llegar a las ${fmt(target)} · ${MLABEL[m]}</span><div class="steps">
-        <div class="st"><b>${fmt(d)}</b><span>Sales y caminas 4 min</span></div><div class="st"><b>${fmt(d + 4)}</b><span>Esperas el <b>${t.svc}</b> en ${esc(STOPS[t.stop].name)}</span></div>
+        <div class="st"><b>${fmt(d)}</b><span>Sales y caminas 4 min</span></div><div class="st"><b>${fmt(d + 4)}</b><span>Esperas el <b>${t.svc}</b> en ${esc(STOPS[t.stop] ? STOPS[t.stop].name : (t.stopName || t.stop))}</span></div>
         <div class="st"><b>${fmt(d + 9)}</b><span>Viaje en bus, unos ${Math.max(5, base(t) - 12)} min</span></div><div class="st"><b>${fmt(d + base(t))}</b><span>Llegas caminando (caso típico)</span></div></div></section>
         <section class="card"><h2 class="h">Cuándo llegarías</h2>${rangeBar(d, target, extra, base(t))}</section>
         <section class="card flat"><span class="t" style="font-weight:900">Si el ${t.svc} no pasa en 10 min</span><span>Toma el <b>109</b> en el mismo paradero. Te avisamos si conviene cambiar.</span></section>` };
@@ -495,6 +686,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
         <section class="card"><span class="t" style="font-weight:900">¿Haces este viaje seguido?</span><span class="muted">Guárdalo y Mi Rutina te dirá cada día a qué hora salir.</span><button class="btn primary block" data-act="saveopt" data-label="${esc(label)}">Guardar en Mi Rutina</button></section>` };
     },
     nuevo() {
+      if (realMode()) return { title: "Nuevo viaje", body: realForm() };
       return { title: "Nuevo viaje", body: `<form id="newform" class="card"><label class="field" for="f-dest">Destino<input id="f-dest" list="f-dest-list" placeholder="Ej.: Universidad, Casa, Trabajo" required><datalist id="f-dest-list"><option value="Universidad"><option value="Instituto"><option value="Casa"><option value="Trabajo"><option value="Práctica"></datalist></label>
         <div class="field"><span>Días</span><div class="daypick" role="group" aria-label="Días">${DAYS.map(([k]) => `<button type="button" data-act="pick" aria-pressed="false" data-d="${k}">${k[0].toUpperCase() + k[1]}</button>`).join("")}</div></div>
         <label class="field" for="f-time">Hora de llegada<input id="f-time" type="time" value="08:30" required></label>
@@ -561,7 +753,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
   store.get("rp-accounts", []).forEach(a => { if (a && a.email && a.email !== DEMO_EMAIL && !AUTH.accounts.some(x => x.email === a.email)) AUTH.accounts.push(a); });
   const saveAccounts = () => store.set("rp-accounts", AUTH.accounts.filter(a => a.email !== DEMO_EMAIL).map(({ pass, isNew, ...a }) => a));
-  const KEEP = ["trips", "exceptions", "margin", "points", "history", "tne", "qr", "moves", "settings", "suggestion"];
+  const KEEP = ["trips", "exceptions", "margin", "points", "history", "tne", "qr", "moves", "settings", "suggestion", "loc"];
   function saveState() { if (!AUTH.user || isDemo()) return; const o = {}; KEEP.forEach(k => o[k] = S[k]); store.set("rp-state:" + AUTH.user.email, o); }
   function loadState(email) { const o = store.get("rp-state:" + email, null); if (o) KEEP.forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); return !!o; }
   function saveSession() { if (AUTH.user) store.set("rp-session", { email: AUTH.user.email }); else store.del("rp-session"); }
@@ -673,11 +865,12 @@ button:disabled { cursor: not-allowed; opacity: .5; }
            : { inicio: tabInicio, planifica: tabPlanifica, rutina: tabRutina, billetera: tabBilletera, mas: tabMas }[S.tab]();
     }
     const t = nextTrip();
-    const notif = S.scenario === "irregular" && !S.notifShown && t ? `<div class="notif" role="alert"><span class="app">${APP_ICON}red precisa · Mi Rutina · ahora</span><b>Sal a las ${fmt(dep(t, marginFor(t.day)))} hoy (6 min antes)</b><span>El ${t.svc} viene irregular en Pajaritos.</span></div>` : "";
+    const notif = S.scenario === "irregular" && !S.notifShown && t ? `<div class="notif" role="alert"><span class="app">${APP_ICON}red precisa · Mi Rutina · ahora</span><b>Sal a las ${fmt(dep(t, marginFor(t.day)))} hoy (6 min antes)</b><span>El ${esc(t.svc)} viene irregular en ${esc(STOPS[t.stop] ? "Pajaritos" : (t.stopName || "tu paradero"))}.</span></div>` : "";
     phone.innerHTML = `<header class="top"><div class="statusbar"><span>${fmt(NOW)}</span><span>5G · 82%</span></div>${head}</header>${notif}
       <main class="screen">${body}</main>
       <nav class="nav" aria-label="Navegación principal">${tabs.map(([k, n]) => `<button data-act="tab" data-v="${k}" ${!page && S.tab === k ? 'aria-current="page"' : ""}>${I[k]}<span>${n}</span>${k === "rutina" ? '<span class="new">Nuevo</span>' : ""}</button>`).join("")}</nav>
       ${S.toast ? `<div class="toast" role="status">${S.toast}</div>` : ""}${S.splash ? `<div class="splash" aria-hidden="true"><span class="ic">${SPLASH_ICON}</span><span class="wm">${WORDMARK}</span><small>Sal a la hora justa</small></div>` : ""}`;
+    if (realMode()) { REAL.load(); REAL.pickMap = null; REAL.mount(); if (phone.querySelector("#plan-box")) updPlan(); }
     if (notif) { S.notifShown = true; setTimeout(() => { const n = phone.querySelector(".notif"); if (n) n.remove(); }, 5000); }
   }
   let tt;
@@ -692,8 +885,13 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     if (a === "logout") { saveState(); AUTH.user = null; AUTH.guest = false; AUTH.view = "welcome"; saveSession(); S = initial(); toast("Cerraste sesión."); return; }
     if (a === "showpw") { const inp = phone.querySelector("#" + d.for); const show = inp.type === "password"; inp.type = show ? "text" : "password"; el.textContent = show ? "Ocultar" : "Mostrar"; el.setAttribute("aria-label", show ? "Ocultar contraseña" : "Mostrar contraseña"); return; }
     if (a === "student") { AUTH.draft.student = d.v === "yes"; if (AUTH.draft.student && !AUTH.draft.uni) AUTH.draft.uni = "Universidad"; render(); return; }
+    if (a === "geo") { geoSearch(d.w); return; }
+    if (a === "geopick") { setPoint(d.w, { lat: Number(d.lat), lon: Number(d.lon), label: d.label }); return; }
+    if (a === "myloc") { askLoc(loc => setPoint("o", { lat: loc.lat, lon: loc.lon, label: "Mi ubicación" })); return; }
+    if (a === "pickfor") { NT.pickFor = d.w; toast(d.w === "o" ? "Toca el mapa para marcar tu origen." : "Toca el mapa para marcar tu destino."); return; }
+    if (a === "loc") { askLoc(() => render()); return; }
     if (a === "tab") { S.tab = d.v; S.stack = []; render(); phone.querySelector(".screen").scrollTop = 0; }
-    else if (a === "go") { S.stack.push({ name: d.page, stop: d.stop, svc: d.svc, id: d.id, opt: d.opt, card: d.card }); render(); phone.querySelector(".screen").scrollTop = 0; }
+    else if (a === "go") { S.stack.push({ name: d.page, stop: d.stop, svc: d.svc, id: d.id, opt: d.opt, card: d.card, idx: d.idx }); if (d.page === "nuevo") NT = {}; render(); phone.querySelector(".screen").scrollTop = 0; }
     else if (a === "back") { S.stack.pop(); render(); }
     else if (a === "view") { S.view = d.v; render(); }
     else if (a === "margin") { S.margin = d.v; render(); }
@@ -704,7 +902,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     else if (a === "copy") { const link = "red.cl/v/RXTB12-demo"; try { navigator.clipboard.writeText(link).then(() => toast("Enlace copiado (demo): " + link), () => toast("Enlace de demo: " + link)); } catch (err) { toast("Enlace de demo: " + link); } }
     else if (a === "sugg") { S.suggestion = false; if (d.v === "yes") { S.trips.push({ id: Date.now(), day: "jue", dest: "Casa (Maipú)", note: "Vuelta detectada", arrive: "19:25", svc: "401", stop: "PI1234" }); toast("Vuelta del jueves agregada."); } else render(); }
     else if (a === "ex") { const c = S.exceptions[d.d]; if (!c) S.exceptions[d.d] = "prueba"; else if (c === "prueba") S.exceptions[d.d] = "novoy"; else delete S.exceptions[d.d]; render(); }
-    else if (a === "pick") { el.setAttribute("aria-pressed", String(el.getAttribute("aria-pressed") !== "true")); }
+    else if (a === "pick") { el.setAttribute("aria-pressed", String(el.getAttribute("aria-pressed") !== "true")); if (realMode() && NT.o && NT.d) updPlan(); }
     else if (a === "saveopt") { S.trips.push({ id: Date.now(), day: "mar", dest: "Universidad", note: d.label, arrive: "08:30", svc: "401", stop: "PI1234" }); S.stack = []; S.tab = "rutina"; S.view = "semana"; toast("Guardado en Mi Rutina (martes 8:30)."); }
     else if (a === "amount") { S.amount = Number(d.v); render(); }
     else if (a === "topup") { if (d.card === "tne") S.tne += S.amount; else S.qr += S.amount; S.moves.unshift({ t: "Carga simulada " + (d.card === "tne" ? "TNE" : "bip!QR"), s: "Hoy " + fmt(NOW), a: S.amount }); S.stack = []; S.tab = "billetera"; toast("Carga simulada de " + clp(S.amount) + ". No se cobró nada."); }
@@ -714,6 +912,8 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     else if (a === "deltrip") { S.trips = S.trips.filter(x => x.id !== Number(d.id)); toast("Viaje borrado."); }
     else if (a === "wipe") { S.trips = []; S.suggestion = false; toast("Rutina borrada. Puedes crearla de nuevo cuando quieras."); }
   });
+  phone.addEventListener("change", e => { if (e.target.id === "f-time" && realMode()) updPlan(); });
+  phone.addEventListener("keydown", e => { if (e.key === "Enter" && (e.target.id === "g-o" || e.target.id === "g-d")) { e.preventDefault(); geoSearch(e.target.id === "g-o" ? "o" : "d"); } });
   phone.addEventListener("input", e => {
     if (e.target.id !== "s-pass") return;
     const sc = pwScore(e.target.value), m = phone.querySelector("#s-meter"), t = phone.querySelector("#s-meter-t");
@@ -757,15 +957,22 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     const days = [...phone.querySelectorAll('.daypick [aria-pressed="true"]')].map(b => b.dataset.d);
     if (!days.length) { toast("Elige al menos un día."); return; }
     const dest = phone.querySelector("#f-dest").value.trim() || "Universidad", time = phone.querySelector("#f-time").value || "08:30", note = phone.querySelector("#f-note").value.trim() || "Viaje";
-    const stop = phone.querySelector("#f-stop").value, svc = phone.querySelector("#f-svc").value, dur = Number(phone.querySelector("#f-dur").value);
+    let stop, svc, dur, extra = {};
+    if (realMode()) {
+      const pl = NT.o && NT.d ? REAL.plan(NT.o, NT.d, days[0], toMin(time)) : null; const ride = pl && pl.legs.find(x => !x.w);
+      if (!NT.o || !NT.d) { toast("Elige desde dónde sales y a dónde vas."); return; }
+      dur = pl ? pl.total : Number(phone.querySelector("#f-dur").value);
+      stop = ride ? REAL.stops[ride.from][0] : "—"; svc = ride ? REAL.routes[ride.k].r : "A pie";
+      extra = { plan: pl, o: NT.o, d: NT.d, stopName: ride ? REAL.stops[ride.from][1] : "" };
+    } else { stop = phone.querySelector("#f-stop").value; svc = phone.querySelector("#f-svc").value; dur = Number(phone.querySelector("#f-dur").value); }
     const first = !S.trips.length;
-    days.forEach((dd, i) => S.trips.push({ id: Date.now() + i, day: dd, dest, note, arrive: time, svc, stop, dur }));
+    days.forEach((dd, i) => S.trips.push({ id: Date.now() + i, day: dd, dest, note, arrive: time, svc, stop, dur, ...extra })); NT = {};
     if (first && !isDemo()) addPoints(50, "Activaste Mi Rutina");
     S.stack = []; S.tab = "rutina"; S.view = "hoy"; toast(first && !isDemo() ? "¡Mi Rutina activada! +50 puntos Red Campus." : "Viaje guardado en " + days.length + (days.length === 1 ? " día." : " días."));
   });
 
   { const ses = store.get("rp-session", null); const acc = ses && AUTH.accounts.find(a => a.email === ses.email); if (acc) login(acc); }
-  setInterval(() => { const ae = document.activeElement; if (ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName)) return; if (S.stack.length && S.stack[S.stack.length - 1].name === "nuevo") return; if (S.toast || S.splash) return; render(); }, 30000);
+  setInterval(() => { const ae = document.activeElement; if (ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName)) return; if (S.stack.length && S.stack[S.stack.length - 1].name === "nuevo") return; if (!S.stack.length && S.tab === "planifica" && realMode()) return; if (S.toast || S.splash) return; render(); }, 30000);
   window.RP_DEMO = { scenario(v) { S.scenario = v; S.notifShown = false; render(); } };
   S.splash = true; render();
   setTimeout(() => { S.splash = false; render(); }, 1900);
